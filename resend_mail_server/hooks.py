@@ -17,7 +17,8 @@ def run_bootstrap(env):
 
     vals = {
         "smtp_host": "smtp.resend.com",
-        "smtp_port": 587,
+        # Linode blocks 587 and 465 outbound; Resend also listens on 2587.
+        "smtp_port": 2587,
         "smtp_encryption": "starttls",
         "smtp_authentication": "login",
         "smtp_user": "resend",
