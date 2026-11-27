@@ -14,7 +14,7 @@ the operation; this module only requests it and shows the transition page.
     "author": "Ordomatics",
     "license": "LGPL-3",
     "depends": ["base", "web"],
-    "data": ["views/runtime_control_templates.xml"],
+    "data": ["security/runtime_control_security.xml", "views/runtime_control_templates.xml"],
     "installable": True,
     "auto_install": False,
 }

@@ -1,5 +1,6 @@
 import logging
 import os
+import urllib.parse
 
 import requests
 
@@ -16,19 +17,41 @@ def _host():
 
 
 class RuntimeControl(http.Controller):
+    def _allowed(self):
+        return request.env.user.has_group('runtime_control.group_runtime_control')
+
+    def _central(self, path, host):
+        token = os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip()
+        base = os.environ.get('RUNTIME_CONTROL_BASE_URL', 'https://odoo.ordomatics.com').rstrip('/')
+        if not token:
+            return None
+        try:
+            response = requests.post(
+                f'{base}{path}', json={'host': host},
+                headers={'Authorization': f'Bearer {token}'}, timeout=10)
+            return response.json()
+        except (requests.RequestException, ValueError):
+            _logger.exception('runtime_control: central request failed for %s', host)
+            return None
+
     @http.route('/runtime_control', type='http', auth='user', website=True)
     def page(self, **kwargs):
-        if not request.env.user.has_group('base.group_system'):
+        if not self._allowed():
             raise AccessDenied()
+        host = _host()
+        status = self._central('/runtime/status', host) or {}
         return request.render('runtime_control.page', {
             'configured': bool(os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip()),
-            'host': _host(),
+            'host': host,
+            'remaining_seconds': status.get('remaining_seconds'),
+            'metered': status.get('metered', False),
+            'status_error': status.get('error'),
         })
 
     @http.route('/runtime_control/sleep', type='http', auth='user', methods=['POST'],
                 website=True)
     def sleep(self, **kwargs):
-        if not request.env.user.has_group('base.group_system'):
+        if not self._allowed():
             raise AccessDenied()
         token = os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip()
         if not token:
@@ -36,22 +59,9 @@ class RuntimeControl(http.Controller):
                 'error': 'Runtime control is not configured for this deployment.',
                 'host': _host(),
             })
-        endpoint = os.environ.get(
-            'RUNTIME_CONTROL_URL', 'https://odoo.ordomatics.com/runtime/sleep').strip()
         host = _host()
-        try:
-            response = requests.post(
-                endpoint,
-                json={'host': host},
-                headers={'Authorization': f'Bearer {token}'},
-                timeout=10,
-            )
-            payload = response.json()
-        except (requests.RequestException, ValueError):
-            _logger.exception('runtime_control: central sleep request failed for %s', host)
-            payload = {'error': 'The central control service could not be reached.'}
-            response = None
-        if not response or response.status_code >= 300 or not payload.get('ok'):
+        payload = self._central('/runtime/sleep', host)
+        if not payload or not payload.get('ok'):
             return request.render('runtime_control.page', {
                 'error': payload.get('error', 'The servers could not be put to sleep.'),
                 'host': host,

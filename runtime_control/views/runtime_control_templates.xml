@@ -6,15 +6,27 @@
     </record>
     <menuitem id="menu_runtime_control" name="Runtime"
               parent="base.menu_administration" action="action_runtime_control"
-              groups="base.group_system" sequence="90"/>
+              groups="runtime_control.group_runtime_control" sequence="90"/>
 
     <template id="page" name="Runtime control">
         <t t-call="web.frontend_layout">
             <div class="container py-5" style="max-width: 42rem;">
                 <h1>Runtime</h1>
                 <p class="text-muted">Control the servers serving <strong t-esc="host"/>.</p>
+                <t t-if="remaining_seconds is not None">
+                    <p>Remaining uptime · Temps restant:
+                        <strong>
+                            <t t-esc="remaining_seconds // 86400"/>d
+                            <t t-esc="(remaining_seconds % 86400) // 3600"/>h
+                            <t t-esc="(remaining_seconds % 3600) // 60"/>m
+                        </strong>
+                    </p>
+                </t>
                 <t t-if="error">
                     <div class="alert alert-danger" role="alert"><t t-esc="error"/></div>
+                </t>
+                <t t-if="status_error">
+                    <div class="alert alert-warning" role="alert"><t t-esc="status_error"/></div>
                 </t>
                 <t t-if="configured">
                     <form method="post" action="/runtime_control/sleep">
@@ -23,6 +35,9 @@
                             Sleep servers
                         </button>
                     </form>
+                    <a class="btn btn-primary mt-2" t-att-href="'https://odoo.ordomatics.com/runtime/recharge?host=' + host">
+                        Recharge uptime with Wave
+                    </a>
                 </t>
                 <t t-else="">
                     <p class="text-muted">Runtime control is not available for this deployment.</p>
