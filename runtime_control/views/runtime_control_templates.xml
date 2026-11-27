@@ -1,0 +1,44 @@
+<odoo>
+    <record id="action_runtime_control" model="ir.actions.act_url">
+        <field name="name">Runtime</field>
+        <field name="url">/runtime_control</field>
+        <field name="target">self</field>
+    </record>
+    <menuitem id="menu_runtime_control" name="Runtime"
+              parent="base.menu_administration" action="action_runtime_control"
+              groups="base.group_system" sequence="90"/>
+
+    <template id="page" name="Runtime control">
+        <t t-call="web.frontend_layout">
+            <div class="container py-5" style="max-width: 42rem;">
+                <h1>Runtime</h1>
+                <p class="text-muted">Control the servers serving <strong t-esc="host"/>.</p>
+                <t t-if="error">
+                    <div class="alert alert-danger" role="alert"><t t-esc="error"/></div>
+                </t>
+                <t t-if="configured">
+                    <form method="post" action="/runtime_control/sleep">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <button class="btn btn-outline-secondary" type="submit">
+                            Sleep servers
+                        </button>
+                    </form>
+                </t>
+                <t t-else="">
+                    <p class="text-muted">Runtime control is not available for this deployment.</p>
+                </t>
+            </div>
+        </t>
+    </template>
+
+    <template id="sleeping" name="Runtime control sleeping">
+        <t t-call="web.frontend_layout">
+            <div class="container py-5 text-center" style="max-width: 42rem;">
+                <h1>Going to sleep</h1>
+                <p class="text-muted">The servers for <strong t-esc="host"/> are shutting down.</p>
+                <p>This page will refresh until the wake page is available.</p>
+                <script>setTimeout(function () { window.location.reload(); }, 5000);</script>
+            </div>
+        </t>
+    </template>
+</odoo>
