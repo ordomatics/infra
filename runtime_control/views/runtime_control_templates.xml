@@ -2,6 +2,9 @@
     <template id="page" name="Runtime control">
         <t t-call="web.frontend_layout">
             <div class="container py-5" style="max-width: 42rem;">
+                <a class="btn btn-outline-secondary mb-3" t-att-href="back_url">
+                    <i class="fa fa-arrow-left me-1"/> Back to Odoo
+                </a>
                 <h1>Runtime</h1>
                 <p class="text-muted">Control the servers serving <strong t-esc="host"/>.</p>
                 <t t-if="remaining_seconds is not None">

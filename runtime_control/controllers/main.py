@@ -16,6 +16,15 @@ def _host():
     return (forwarded.split(',')[0] or request.httprequest.host).split(':')[0].strip().lower()
 
 
+def _back_url():
+    referrer = urllib.parse.urlsplit(request.httprequest.referrer or '')
+    if (referrer.scheme in ('http', 'https')
+            and referrer.netloc == request.httprequest.host
+            and referrer.path != '/runtime_control'):
+        return urllib.parse.urlunsplit(referrer)
+    return '/odoo'
+
+
 class RuntimeControl(http.Controller):
     def _allowed(self):
         return request.env.user.has_group('runtime_control.group_runtime_control')
@@ -50,6 +59,7 @@ class RuntimeControl(http.Controller):
         return request.render('runtime_control.page', {
             'configured': bool(os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip()),
             'host': host,
+            'back_url': _back_url(),
             'remaining_seconds': status.get('remaining_seconds'),
             'metered': status.get('metered', False),
             'status_error': status.get('error'),
@@ -65,6 +75,7 @@ class RuntimeControl(http.Controller):
             return request.render('runtime_control.page', {
                 'error': 'Runtime control is not configured for this deployment.',
                 'host': _host(),
+                'back_url': _back_url(),
             })
         host = _host()
         payload = self._central('/runtime/sleep', host)
@@ -72,5 +83,6 @@ class RuntimeControl(http.Controller):
             return request.render('runtime_control.page', {
                 'error': payload.get('error', 'The servers could not be put to sleep.'),
                 'host': host,
+                'back_url': _back_url(),
             })
         return request.render('runtime_control.sleeping', {'host': host})
