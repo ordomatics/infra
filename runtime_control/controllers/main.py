@@ -34,6 +34,13 @@ class RuntimeControl(http.Controller):
             _logger.exception('runtime_control: central request failed for %s', host)
             return None
 
+    @http.route('/runtime_control/status', type='json', auth='user')
+    def status(self):
+        if not self._allowed():
+            raise AccessDenied()
+        status = self._central('/runtime/status', _host()) or {}
+        return {'remaining_seconds': status.get('remaining_seconds')}
+
     @http.route('/runtime_control', type='http', auth='user', website=True)
     def page(self, **kwargs):
         if not self._allowed():

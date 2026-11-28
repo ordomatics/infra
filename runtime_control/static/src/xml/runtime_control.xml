@@ -5,7 +5,7 @@
                 title="Runtime control" aria-label="Runtime control"
                 t-on-click="openRuntime">
             <i class="fa fa-power-off" role="img" aria-hidden="true"/>
-            <span class="ms-1 d-none d-xl-inline">Runtime</span>
+            <span class="ms-1" t-esc="balanceLabel"/>
         </button>
     </t>
 </templates>
