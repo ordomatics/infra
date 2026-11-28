@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="runtime_control.Systray">
+        <button t-if="state.allowed" type="button" class="o_nav_entry btn btn-link"
+                title="Runtime control" aria-label="Runtime control"
+                t-on-click="openRuntime">
+            <i class="fa fa-power-off" role="img" aria-hidden="true"/>
+            <span class="ms-1 d-none d-xl-inline">Runtime</span>
+        </button>
+    </t>
+</templates>

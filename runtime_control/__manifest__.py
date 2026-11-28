@@ -15,6 +15,12 @@ the operation; this module only requests it and shows the transition page.
     "license": "LGPL-3",
     "depends": ["base", "web"],
     "data": ["security/runtime_control_security.xml", "views/runtime_control_templates.xml"],
+    "assets": {
+        "web.assets_backend": [
+            "runtime_control/static/src/js/runtime_control.js",
+            "runtime_control/static/src/xml/runtime_control.xml",
+        ],
+    },
     "installable": True,
     "auto_install": False,
 }
