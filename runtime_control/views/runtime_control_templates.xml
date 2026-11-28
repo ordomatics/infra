@@ -1,13 +1,4 @@
 <odoo>
-    <record id="action_runtime_control" model="ir.actions.act_url">
-        <field name="name">Runtime</field>
-        <field name="url">/runtime_control</field>
-        <field name="target">self</field>
-    </record>
-    <menuitem id="menu_runtime_control" name="Runtime"
-              parent="base.menu_administration" action="action_runtime_control"
-              groups="runtime_control.group_runtime_control" sequence="90"/>
-
     <template id="page" name="Runtime control">
         <t t-call="web.frontend_layout">
             <div class="container py-5" style="max-width: 42rem;">
