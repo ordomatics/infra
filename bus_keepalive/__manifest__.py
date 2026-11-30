@@ -1,6 +1,6 @@
 {
     "name": "Bus TCP Keepalive",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "category": "Technical",
     "summary": "Adds TCP keepalives to the bus LISTEN/NOTIFY connection for Neon/cloud PostgreSQL",
     "description": """
@@ -24,11 +24,11 @@ When the dead connection is detected, psycopg2 raises ``InterfaceError`` or
 ``OperationalError``, the bus loop's ``run()`` method catches it, sleeps, and
 reconnects — restoring LISTEN/NOTIFY delivery automatically.
 
-Two environment variables decide the websocket process of a prefork server:
+Two environment variables:
 
-- ``ODOO_BUS_DB_HOST``: the database host of the websocket process only
-  (a direct endpoint, where the HTTP workers use a pooler)
-- ``ODOO_WEBSOCKET_PROCESS=0``: do not start one
+- ``ODOO_BUS_DB_HOST``: the database host of the LISTEN connection alone
+  (a direct endpoint, where everything else uses a pooler)
+- ``ODOO_WEBSOCKET_PROCESS=0``: a prefork server starts no websocket process
 
 Add to ``server_wide_modules`` in ``odoo.conf`` or via ``--load`` so the patch
 applies at startup before the bus thread starts.

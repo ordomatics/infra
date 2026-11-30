@@ -7,6 +7,9 @@ import logging
 import os
 import selectors
 import json
+from contextlib import closing
+
+import psycopg2
 
 import odoo
 
@@ -47,6 +50,19 @@ def _set_tcp_keepalive(conn):
     )
 
 
+def listen_connection():
+    """The LISTEN's own connection. ODOO_BUS_DB_HOST is a direct endpoint: a
+    pooler drops LISTEN, and everything else is better off on the pooler."""
+    _db, info = odoo.sql_db.connection_info_for('postgres')
+    host = os.environ.get("ODOO_BUS_DB_HOST")
+    if host and 'dsn' not in info:
+        info = dict(info, host=host)
+        _logger.info("bus_keepalive: listening on the direct database host")
+    conn = psycopg2.connect(**info)
+    conn.set_session(autocommit=True)
+    return conn
+
+
 def patch_bus_keepalive():
     """Called via post_load hook at server startup."""
     from odoo.addons.bus.models.bus import ImDispatch, hashable, TIMEOUT, stop_event
@@ -54,11 +70,8 @@ def patch_bus_keepalive():
     def loop_with_keepalive(self):
         """Dispatch postgres notifications with TCP keepalives enabled."""
         _logger.info("Bus.loop listen imbus on db postgres (with TCP keepalive)")
-        with odoo.sql_db.db_connect('postgres').cursor() as cr, \
-             selectors.DefaultSelector() as sel:
-            cr.execute("listen imbus")
-            cr.commit()
-            conn = cr._cnx
+        with closing(listen_connection()) as conn, selectors.DefaultSelector() as sel:
+            conn.cursor().execute("listen imbus")
             _set_tcp_keepalive(conn)
             sel.register(conn, selectors.EVENT_READ)
             while not stop_event.is_set():
