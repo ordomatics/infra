@@ -1,4 +1,5 @@
 import logging
+import threading
 import time
 from contextlib import closing
 
@@ -15,6 +16,8 @@ _TTL = 5.0
 _INITIALISED_TTL = 60.0
 _cache = {"at": float("-inf"), "names": frozenset()}
 _initialised = {}
+_listed = {}
+_listing = threading.Lock()
 
 
 def initialising_dbs():
@@ -24,6 +27,8 @@ def initialising_dbs():
     now = time.monotonic()
     if now - _cache["at"] < _TTL:
         return _cache["names"]
+    if _cache["at"] != float("-inf"):
+        _cache["at"] = now  # one request reads; the others keep the last answer
     import odoo
     try:
         with closing(odoo.sql_db.db_connect("postgres").cursor()) as cr:
@@ -59,6 +64,8 @@ def uninitialised_dbs(names):
     for name in names:
         at, ready = _initialised.get(name, (float("-inf"), False))
         if now - at >= (_INITIALISED_TTL if ready else _TTL):
+            if ready:
+                _initialised[name] = (now, ready)
             ready = _is_initialised(name)
             _initialised[name] = (now, ready)
         if not ready:
@@ -71,7 +78,29 @@ def hidden_dbs(names):
     return marked | uninitialised_dbs([name for name in names if name not in marked])
 
 
+def listed_dbs(list_dbs):
+    """The server's databases, read once per _TTL: a request without a session
+    (a bot, a health check) lists them every time, through a connection of its
+    own. One request reads; the others take the last answer."""
+    def fresh():
+        return _listed and time.monotonic() - _listed["at"] < _TTL
+
+    if fresh():
+        return list(_listed["names"])
+    if _listing.acquire(blocking=not _listed):
+        try:
+            if not fresh():
+                names = list_dbs(True)
+                if not names:
+                    return names  # a failed read, as often as none at all
+                _listed.update(at=time.monotonic(), names=tuple(names))
+        finally:
+            _listing.release()
+    return list(_listed["names"])
+
+
 def patch_database_listing():
+    import odoo
     from odoo import http
     from odoo.service import db as service_db
 
@@ -79,7 +108,9 @@ def patch_database_listing():
     db_filter = http.db_filter
 
     def guarded_list_dbs(force=False):
-        names = list_dbs(force)
+        if not odoo.tools.config["list_db"] and not force:
+            return list_dbs(force)  # refuses
+        names = listed_dbs(list_dbs)
         hidden = hidden_dbs(names)
         return [name for name in names if name not in hidden]
 

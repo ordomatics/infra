@@ -42,6 +42,7 @@ class TestDbInitGuard(BaseCase):
         # What a wildcard deployment routes by: the host's first label.
         self.startPatcher(patch.dict(odoo.tools.config.options, {'dbfilter': '^%d$'}))
         self._mark('NULL')
+        guard._listed.clear()
         with closing(odoo.sql_db.db_connect(self.name).cursor()) as cr:
             cr._cnx.autocommit = True
             cr.execute('DROP TABLE IF EXISTS ir_module_module')
@@ -101,3 +102,26 @@ class TestDbInitGuard(BaseCase):
         self._mark("'our demo'")
 
         self.assertIn(self.name, service_db.list_dbs(True))
+
+    def test_the_list_is_read_once_for_many_requests(self):
+        reads = []
+
+        def read(_force):
+            reads.append(1)
+            return ['a', 'b']
+
+        for _request in range(5):
+            self.assertEqual(guard.listed_dbs(read), ['a', 'b'])
+        self.assertEqual(len(reads), 1)
+
+    def test_a_failed_read_is_not_remembered(self):
+        self.assertEqual(guard.listed_dbs(lambda force: []), [])
+        self.assertEqual(guard.listed_dbs(lambda force: ['a']), ['a'])
+
+    def test_a_failing_read_is_tried_again(self):
+        def fail(_force):
+            raise ValueError('down')
+
+        with self.assertRaises(ValueError):
+            guard.listed_dbs(fail)
+        self.assertEqual(guard.listed_dbs(lambda force: ['a']), ['a'])

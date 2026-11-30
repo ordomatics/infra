@@ -1,6 +1,6 @@
 {
     "name": "Database Init Guard",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "category": "Technical",
     "summary": "Keeps a database out of routing and cron while it is being initialised",
     "description": """
@@ -18,6 +18,10 @@ table and clears it when setup succeeds. This hides commented databases from
 with any database that has no Odoo schema yet: between creation and the init
 job starting, an empty database is routable and Odoo answers 500 for it.
 
+It also keeps a busy one-process server answering: the database list is read
+once per few seconds rather than by every request without a session, and a
+request waits for a database connection rather than failing (``pool.py``).
+
 Add to ``server_wide_modules`` in ``odoo.conf``.
     """,
     "author": "Ordomatics",
@@ -25,5 +29,5 @@ Add to ``server_wide_modules`` in ``odoo.conf``.
     "depends": ["base"],
     "installable": True,
     "auto_install": False,
-    "post_load": "patch_database_listing",
+    "post_load": "post_load",
 }
