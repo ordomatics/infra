@@ -1,3 +1,4 @@
+from . import controllers
 from .guard import patch_database_listing
 from .pool import patch_connection_pool
 

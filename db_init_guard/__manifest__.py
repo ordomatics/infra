@@ -1,6 +1,6 @@
 {
     "name": "Database Init Guard",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "category": "Technical",
     "summary": "Keeps a database out of routing and cron while it is being initialised",
     "description": """
@@ -22,11 +22,14 @@ It also keeps a busy one-process server answering: the database list is read
 once per few seconds rather than by every request without a session, and a
 request waits for a database connection rather than failing (``pool.py``).
 
+A name no database serves answers "no site here yet" instead of a database
+selector with nothing in it.
+
 Add to ``server_wide_modules`` in ``odoo.conf``.
     """,
     "author": "Ordomatics",
     "license": "LGPL-3",
-    "depends": ["base"],
+    "depends": ["base", "web"],
     "installable": True,
     "auto_install": False,
     "post_load": "post_load",

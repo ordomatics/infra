@@ -1,6 +1,6 @@
 {
     "name": "Runtime Control",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "category": "Technical",
     "summary": "Control this Odoo deployment's runtime",
     "description": """
@@ -19,6 +19,7 @@ the operation; this module only requests it and shows the transition page.
         "web.assets_backend": [
             "runtime_control/static/src/js/runtime_control.js",
             "runtime_control/static/src/xml/runtime_control.xml",
+            "runtime_control/static/src/scss/runtime_control.scss",
         ],
     },
     "installable": True,

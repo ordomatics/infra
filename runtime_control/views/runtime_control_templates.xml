@@ -23,7 +23,8 @@
                     <div class="alert alert-warning" role="alert"><t t-esc="status_error"/></div>
                 </t>
                 <t t-if="configured">
-                    <form method="post" action="/runtime_control/sleep">
+                    <form method="post" action="/runtime_control/sleep"
+                          onsubmit="return confirm('Put this site to sleep now? Everyone using it will be disconnected.')">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <button class="btn btn-outline-secondary" type="submit">
                             Sleep servers

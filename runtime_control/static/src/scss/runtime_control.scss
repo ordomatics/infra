@@ -1,0 +1,26 @@
+// On the coloured navbar a tinted text would not read: a filled pill does.
+.o_runtime_clock {
+    &.o_runtime_yellow,
+    &.o_runtime_orange,
+    &.o_runtime_red {
+        margin: 0.4rem 0.25rem;
+        padding: 0 0.6rem !important;
+        border-radius: 1rem;
+        height: auto !important;
+        line-height: 1.6;
+        font-weight: 600;
+    }
+    &.o_runtime_yellow { background-color: #ffd54d !important; color: #222 !important; }
+    &.o_runtime_orange { background-color: #ff9a3d !important; color: #222 !important; }
+    &.o_runtime_red {
+        background-color: #c9252d !important;
+        color: #fff !important;
+        animation: o_runtime_pulse 1.6s ease-in-out infinite;
+    }
+}
+
+@keyframes o_runtime_pulse { 50% { opacity: 0.88; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .o_runtime_clock.o_runtime_red { animation: none; }
+}

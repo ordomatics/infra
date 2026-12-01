@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
     <t t-name="runtime_control.Systray">
-        <button t-if="state.allowed" type="button" class="o_nav_entry btn btn-link"
-                title="Runtime control" aria-label="Runtime control"
+        <button t-if="state.allowed" type="button" class="o_nav_entry btn btn-link o_runtime_clock"
+                t-att-class="urgency ? 'o_runtime_' + urgency : ''"
+                t-att-title="title" t-att-aria-label="title"
                 t-on-click="openRuntime">
             <i class="fa fa-power-off" role="img" aria-hidden="true"/>
             <span class="ms-1" t-esc="balanceLabel"/>

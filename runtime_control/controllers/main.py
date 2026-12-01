@@ -48,7 +48,9 @@ class RuntimeControl(http.Controller):
         if not self._allowed():
             raise AccessDenied()
         status = self._central('/runtime/status', _host()) or {}
-        return {'remaining_seconds': status.get('remaining_seconds')}
+        metered = status.get('metered', False)
+        return {'remaining_seconds': status.get('remaining_seconds') if metered else None,
+                'metered': metered}
 
     @http.route('/runtime_control', type='http', auth='user', website=True)
     def page(self, **kwargs):

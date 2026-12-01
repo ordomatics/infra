@@ -5,6 +5,13 @@ import { registry } from "@web/core/registry";
 import { rpc } from "@web/core/network/rpc";
 import { user } from "@web/core/user";
 
+// Seconds left at which the clock changes colour, most urgent first.
+const LEVELS = [
+    [10 * 60, "red"],
+    [30 * 60, "orange"],
+    [60 * 60, "yellow"],
+];
+
 class RuntimeControlSystray extends Component {
     static props = [];
     static template = "runtime_control.Systray";
@@ -29,6 +36,19 @@ class RuntimeControlSystray extends Component {
         } catch {
             this.state.remainingSeconds = null;
         }
+    }
+
+    get urgency() {
+        const seconds = this.state.remainingSeconds;
+        if (seconds === null || seconds === undefined) return "";
+        const level = LEVELS.find(([limit]) => seconds <= limit);
+        return level ? level[1] : "";
+    }
+
+    get title() {
+        return this.urgency
+            ? `${this.balanceLabel} left before this site goes to sleep. Top up to keep it awake.`
+            : "Runtime control";
     }
 
     get balanceLabel() {
