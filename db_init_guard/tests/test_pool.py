@@ -16,12 +16,13 @@ class TestConnectionPool(BaseCase):
 
     def setUp(self):
         super().setUp()
-        self.startPatcher(patch.object(ConnectionPool, 'borrow', guard_pool.borrow))
-        if ConnectionPool.give_back.__name__ != 'give_back_and_tell':
-            give_back = ConnectionPool.give_back
-            self.addCleanup(setattr, ConnectionPool, 'give_back', give_back)
-            self.startPatcher(patch.object(ConnectionPool, 'borrow', guard_pool.borrow))
+        self.odoo = ConnectionPool.borrow, ConnectionPool.give_back
+        self.addCleanup(setattr, ConnectionPool, 'borrow', self.odoo[0])
+        self.addCleanup(setattr, ConnectionPool, 'give_back', self.odoo[1])
+        # Server-wide, it is patched already; the test server may not be.
+        if ConnectionPool.borrow is not guard_pool.borrow:
             guard_pool.patch_connection_pool()
+        self.assertIs(ConnectionPool.borrow, guard_pool.borrow, "Odoo's pool changed: review pool.py")
         _name, self.info = odoo.sql_db.connection_info_for('postgres')
         self.pool = ConnectionPool(2)
         self.addCleanup(self.pool.close_all)
@@ -106,3 +107,29 @@ class TestConnectionPool(BaseCase):
 
         self.assertEqual(peak[0], 2)
         self.assertLessEqual(len(self.pool._connections), 2)
+
+    def test_a_pool_we_do_not_know_is_left_as_odoo_wrote_it(self):
+        ConnectionPool.borrow = own = lambda self, info: None
+
+        with patch.object(guard_pool, 'odoo_pool_hash', return_value='other'), \
+                self.assertLogs(guard_pool._logger, 'WARNING'):
+            guard_pool.patch_connection_pool()
+
+        self.assertIs(ConnectionPool.borrow, own)
+
+    def test_it_can_be_turned_off(self):
+        ConnectionPool.borrow = own = lambda self, info: None
+
+        with patch.dict('os.environ', ODOO_DB_POOL_PATCH='0'):
+            guard_pool.patch_connection_pool()
+
+        self.assertIs(ConnectionPool.borrow, own)
+
+    def test_a_long_wait_is_logged(self):
+        first, _second = self.pool.borrow(self.info), self.pool.borrow(self.info)
+        timer = threading.Timer(0.3, self.pool.give_back, (first,))
+        timer.start()
+        self.addCleanup(timer.join)
+
+        with patch.object(guard_pool, 'SLOW', 0.1), self.assertLogs(guard_pool._logger, 'WARNING'):
+            self.pool.borrow(self.info)
