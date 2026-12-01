@@ -81,7 +81,7 @@ class RuntimeControl(http.Controller):
         payload = self._central('/runtime/sleep', host)
         if not payload or not payload.get('ok'):
             return request.render('runtime_control.page', {
-                'error': payload.get('error', 'The servers could not be put to sleep.'),
+                'error': (payload or {}).get('error', 'The servers could not be put to sleep.'),
                 'host': host,
                 'back_url': _back_url(),
             })
