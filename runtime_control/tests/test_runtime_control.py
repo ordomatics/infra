@@ -24,6 +24,17 @@ class TestRuntimeControl(HttpCase):
                 result = self.make_jsonrpc_request('/runtime_control/status', {})
             self.assertEqual((result['remaining_seconds'], result['metered']), expected)
 
+    def test_the_administrators_phone_goes_with_the_request(self):
+        self.env.ref('base.user_admin').partner_id.mobile = '+221771234567'
+        self.env.ref('base.user_admin').partner_id.phone = False
+        new_test_user(self.env, 'tom', groups='runtime_control.group_runtime_control')
+        self.authenticate('tom', 'tom')
+        with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': 'x'}), \
+                patch('odoo.addons.runtime_control.controllers.main.requests.post') as post:
+            post.return_value.json.return_value = {'metered': True, 'remaining_seconds': 5}
+            self.make_jsonrpc_request('/runtime_control/status', {})
+        self.assertEqual(post.call_args.kwargs['json']['admin_phone'], '+221771234567')
+
     def test_sleeping_while_the_platform_is_unreachable_says_so(self):
         new_test_user(self.env, 'bob', groups='runtime_control.group_runtime_control')
         self.authenticate('bob', 'bob')

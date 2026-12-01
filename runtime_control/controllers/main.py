@@ -29,6 +29,12 @@ class RuntimeControl(http.Controller):
     def _allowed(self):
         return request.env.user.has_group('runtime_control.group_runtime_control')
 
+    def _admin_phone(self):
+        """Where the platform may alert about the balance."""
+        admin = request.env.ref('base.user_admin', raise_if_not_found=False)
+        partner = admin.sudo().partner_id if admin else None
+        return partner and (partner.mobile or partner.phone) or False
+
     def _central(self, path, host):
         token = os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip()
         base = os.environ.get('RUNTIME_CONTROL_BASE_URL', 'https://odoo.ordomatics.com').rstrip('/')
@@ -36,7 +42,7 @@ class RuntimeControl(http.Controller):
             return None
         try:
             response = requests.post(
-                f'{base}{path}', json={'host': host},
+                f'{base}{path}', json={'host': host, 'admin_phone': self._admin_phone()},
                 headers={'Authorization': f'Bearer {token}'}, timeout=10)
             return response.json()
         except (requests.RequestException, ValueError):
