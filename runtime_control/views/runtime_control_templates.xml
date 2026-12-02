@@ -46,8 +46,15 @@
             <div class="container py-5 text-center" style="max-width: 42rem;">
                 <h1>Going to sleep</h1>
                 <p class="text-muted">The servers for <strong t-esc="host"/> are shutting down.</p>
-                <p>This page will refresh until the wake page is available.</p>
-                <script>setTimeout(function () { window.location.reload(); }, 5000);</script>
+                <p>This page opens the site again once it is asleep.</p>
+                <!-- Not a reload: this page answers a form, and reloading it sends the form again. -->
+                <script>
+                    setInterval(function () {
+                        fetch("/web/health", {cache: "no-store"}).then(function (r) {
+                            if (!r.ok) { window.location.replace("/"); }
+                        }).catch(function () { window.location.replace("/"); });
+                    }, 5000);
+                </script>
             </div>
         </t>
     </template>

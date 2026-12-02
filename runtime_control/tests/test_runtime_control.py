@@ -35,6 +35,17 @@ class TestRuntimeControl(HttpCase):
             self.make_jsonrpc_request('/runtime_control/status', {})
         self.assertEqual(post.call_args.kwargs['json']['admin_phone'], '+221771234567')
 
+    def test_the_sleeping_page_never_sends_the_form_again(self):
+        new_test_user(self.env, 'kim', groups='runtime_control.group_runtime_control')
+        self.authenticate('kim', 'kim')
+        csrf = self.url_open('/runtime_control').text.split('csrf_token: "')[1].split('"')[0]
+        with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': 'x'}), \
+                patch.object(RuntimeControl, '_central', return_value={'ok': True}):
+            page = self.url_open('/runtime_control/sleep', data={'csrf_token': csrf}).text
+        self.assertIn('Going to sleep', page)
+        self.assertNotIn('reload()', page)
+        self.assertIn('location.replace("/")', page)
+
     def test_sleeping_while_the_platform_is_unreachable_says_so(self):
         new_test_user(self.env, 'bob', groups='runtime_control.group_runtime_control')
         self.authenticate('bob', 'bob')
