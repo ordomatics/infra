@@ -46,6 +46,16 @@ class TestRuntimeControl(HttpCase):
         self.assertNotIn('reload()', page)
         self.assertIn('location.replace("/")', page)
 
+    def test_recharging_names_no_provider_and_goes_to_the_platform_set(self):
+        new_test_user(self.env, 'liz', groups='runtime_control.group_runtime_control')
+        self.authenticate('liz', 'liz')
+        env = {'RUNTIME_CONTROL_TOKEN': 'x', 'RUNTIME_CONTROL_BASE_URL': 'https://platform.example.test/'}
+        with patch.dict('os.environ', env), \
+                patch.object(RuntimeControl, '_central', return_value={'metered': True, 'remaining_seconds': 60}):
+            page = self.url_open('/runtime_control').text
+        self.assertNotIn('Wave', page)
+        self.assertIn('href="https://platform.example.test/runtime/recharge?host=', page)
+
     def test_sleeping_while_the_platform_is_unreachable_says_so(self):
         new_test_user(self.env, 'bob', groups='runtime_control.group_runtime_control')
         self.authenticate('bob', 'bob')

@@ -35,9 +35,13 @@ class RuntimeControl(http.Controller):
         partner = admin.sudo().partner_id if admin else None
         return partner and (partner.mobile or partner.phone) or False
 
+    @staticmethod
+    def _base():
+        return os.environ.get('RUNTIME_CONTROL_BASE_URL', 'https://odoo.ordomatics.com').rstrip('/')
+
     def _central(self, path, host):
         token = os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip()
-        base = os.environ.get('RUNTIME_CONTROL_BASE_URL', 'https://odoo.ordomatics.com').rstrip('/')
+        base = self._base()
         if not token:
             return None
         try:
@@ -69,6 +73,8 @@ class RuntimeControl(http.Controller):
             'host': host,
             'back_url': _back_url(),
             'remaining_seconds': status.get('remaining_seconds'),
+            # Whichever provider the platform takes payments with: it chooses, not the app.
+            'recharge_url': '%s/runtime/recharge?%s' % (self._base(), urllib.parse.urlencode({'host': host})),
             'metered': status.get('metered', False),
             'status_error': status.get('error'),
         })

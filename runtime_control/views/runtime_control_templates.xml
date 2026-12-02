@@ -30,8 +30,8 @@
                             Sleep servers
                         </button>
                     </form>
-                    <a class="btn btn-primary mt-2" t-att-href="'https://odoo.ordomatics.com/runtime/recharge?host=' + host">
-                        Recharge uptime with Wave
+                    <a class="btn btn-primary mt-2" t-att-href="recharge_url">
+                        Recharge uptime · Recharger
                     </a>
                 </t>
                 <t t-else="">
