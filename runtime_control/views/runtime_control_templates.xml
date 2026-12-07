@@ -33,6 +33,9 @@
                     <a class="btn btn-primary mt-2" t-att-href="recharge_url">
                         Recharge uptime · Recharger
                     </a>
+                    <p class="small mt-4 mb-0">
+                        <a class="text-muted" t-att-href="delete_url">Delete this site… · Le supprimer…</a>
+                    </p>
                 </t>
                 <t t-else="">
                     <p class="text-muted">Runtime control is not available for this deployment.</p>

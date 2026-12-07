@@ -55,6 +55,8 @@ class TestRuntimeControl(HttpCase):
             page = self.url_open('/runtime_control').text
         self.assertNotIn('Wave', page)
         self.assertIn('href="https://platform.example.test/runtime/recharge?host=', page)
+        # Deleting is the platform's to confirm: only a link, to its owner's typed-out delete.
+        self.assertIn('href="https://platform.example.test/runtime/delete?host=', page)
 
     def test_sleeping_while_the_platform_is_unreachable_says_so(self):
         new_test_user(self.env, 'bob', groups='runtime_control.group_runtime_control')
