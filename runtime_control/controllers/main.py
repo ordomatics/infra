@@ -75,6 +75,8 @@ class RuntimeControl(http.Controller):
             'remaining_seconds': status.get('remaining_seconds'),
             # Whichever provider the platform takes payments with: it chooses, not the app.
             'recharge_url': '%s/runtime/recharge?%s' % (self._base(), urllib.parse.urlencode({'host': host})),
+            # The platform checks who owns it and asks for the name typed out.
+            'delete_url': '%s/runtime/delete?%s' % (self._base(), urllib.parse.urlencode({'host': host})),
             'metered': status.get('metered', False),
             'status_error': status.get('error'),
         })
