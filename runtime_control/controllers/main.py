@@ -1,3 +1,4 @@
+import datetime
 import logging
 import os
 import urllib.parse
@@ -7,6 +8,7 @@ import requests
 from odoo import http
 from odoo.exceptions import AccessDenied
 from odoo.http import request
+from odoo.tools.misc import format_datetime
 
 _logger = logging.getLogger(__name__)
 
@@ -66,39 +68,63 @@ class RuntimeControl(http.Controller):
     def page(self, **kwargs):
         if not self._allowed():
             raise AccessDenied()
-        host = _host()
-        status = self._central('/runtime/status', host) or {}
-        return request.render('runtime_control.page', {
-            'configured': bool(os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip()),
+        return request.render('runtime_control.page', self._page_values(_host()))
+
+    def _page_values(self, host, error=None):
+        configured = bool(os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip())
+        status = (self._central('/runtime/status', host) or {}) if configured else {}
+        query = urllib.parse.urlencode({'host': host})
+        remaining = status.get('remaining_seconds') if status.get('ok') and status.get('metered') else None
+        return {
+            'configured': configured,
             'host': host,
             'back_url': _back_url(),
-            'remaining_seconds': status.get('remaining_seconds'),
-            # Whichever provider the platform takes payments with: it chooses, not the app.
-            'recharge_url': '%s/runtime/recharge?%s' % (self._base(), urllib.parse.urlencode({'host': host})),
-            # The platform checks who owns it and asks for the name typed out.
-            'delete_url': '%s/runtime/delete?%s' % (self._base(), urllib.parse.urlencode({'host': host})),
+            'error': error,
+            # Right after a wake the platform may not answer yet: say so rather than show nothing.
+            'status_known': bool(status.get('ok')),
             'metered': status.get('metered', False),
-            'status_error': status.get('error'),
-        })
+            'clock': _clock(remaining),
+            'hourly_rate': status.get('hourly_rate'),
+            'asleep_at': remaining and format_datetime(
+                request.env, datetime.datetime.now() + datetime.timedelta(seconds=remaining),
+                dt_format='d MMM, HH:mm'),
+            'worth': remaining and status.get('hourly_rate') and int(remaining / 3600 * status['hourly_rate']),
+            'site_url': 'https://%s' % host,
+            # Whichever provider the platform takes payments with: it chooses, not the app.
+            'recharge_url': '%s/runtime/recharge?%s' % (self._base(), query),
+            # The platform checks who owns it and asks for the name typed out.
+            'delete_url': '%s/runtime/delete?%s' % (self._base(), query),
+        }
 
     @http.route('/runtime_control/sleep', type='http', auth='user', methods=['POST'],
                 website=True)
     def sleep(self, **kwargs):
         if not self._allowed():
             raise AccessDenied()
-        token = os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip()
-        if not token:
-            return request.render('runtime_control.page', {
-                'error': 'Runtime control is not configured for this deployment.',
-                'host': _host(),
-                'back_url': _back_url(),
-            })
         host = _host()
+        if not os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip():
+            return request.render('runtime_control.page', self._page_values(
+                host, request.env._('Runtime control is not configured for this deployment.')))
         payload = self._central('/runtime/sleep', host)
         if not payload or not payload.get('ok'):
-            return request.render('runtime_control.page', {
-                'error': (payload or {}).get('error', 'The servers could not be put to sleep.'),
-                'host': host,
-                'back_url': _back_url(),
-            })
+            return request.render('runtime_control.page', self._page_values(
+                host, (payload or {}).get('error') or request.env._('The servers could not be put to sleep.')))
         return request.render('runtime_control.sleeping', {'host': host})
+
+
+# The navbar clock's thresholds (runtime_control.js), so both read alike.
+CLOCK_TONES = ((10 * 60, 'danger'), (30 * 60, 'orange'), (60 * 60, 'warning'))
+
+
+def _clock(seconds):
+    if seconds is None:
+        return None
+    seconds = max(int(seconds), 0)
+    parts = [(seconds // 86400, 'd'), ((seconds % 86400) // 3600, 'h'), ((seconds % 3600) // 60, 'min')]
+    # Leading zeros say nothing: "3h 20min", not "0d 3h 20min".
+    while len(parts) > 1 and not parts[0][0]:
+        parts.pop(0)
+    tone = next((tone for limit, tone in CLOCK_TONES if seconds < limit), 'success')
+    _ = request.env._
+    parts = [(value, {'d': _('d'), 'h': _('h'), 'min': _('min')}[unit]) for value, unit in parts]
+    return {'seconds': seconds, 'parts': parts, 'tone': tone}

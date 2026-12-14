@@ -1,46 +1,82 @@
 <odoo>
     <template id="page" name="Runtime control">
         <t t-call="web.frontend_layout">
-            <div class="container py-5" style="max-width: 42rem;">
-                <a class="btn btn-outline-secondary mb-3" t-att-href="back_url">
-                    <i class="fa fa-arrow-left me-1"/> Back to Odoo
-                </a>
-                <h1>Runtime</h1>
-                <p class="text-muted">Control the servers serving <strong t-esc="host"/>.</p>
-                <t t-if="remaining_seconds is not None">
-                    <p>Remaining uptime · Temps restant:
-                        <strong>
-                            <t t-esc="remaining_seconds // 86400"/>d
-                            <t t-esc="(remaining_seconds % 86400) // 3600"/>h
-                            <t t-esc="(remaining_seconds % 3600) // 60"/>m
-                        </strong>
-                    </p>
-                </t>
-                <t t-if="error">
-                    <div class="alert alert-danger" role="alert"><t t-esc="error"/></div>
-                </t>
-                <t t-if="status_error">
-                    <div class="alert alert-warning" role="alert"><t t-esc="status_error"/></div>
-                </t>
-                <t t-if="configured">
-                    <form method="post" action="/runtime_control/sleep"
-                          onsubmit="return confirm('Put this site to sleep now? Everyone using it will be disconnected.')">
-                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                        <button class="btn btn-outline-secondary" type="submit">
-                            Sleep servers
-                        </button>
-                    </form>
-                    <a class="btn btn-primary mt-2" t-att-href="recharge_url">
-                        Recharge uptime · Recharger
-                    </a>
-                    <p class="small mt-4 mb-0">
-                        <a class="text-muted" t-att-href="delete_url">Delete this site… · Le supprimer…</a>
-                    </p>
-                </t>
-                <t t-else="">
-                    <p class="text-muted">Runtime control is not available for this deployment.</p>
-                </t>
-            </div>
+            <section class="o_runtime_page container">
+                <header class="o_runtime_head">
+                    <div class="min-w-0">
+                        <h1 class="text-break" t-esc="host"/>
+                        <p>The servers running this site</p>
+                    </div>
+                    <span class="o_runtime_badge">Awake</span>
+                </header>
+
+                <div t-if="error" class="alert alert-danger" role="alert" t-esc="error"/>
+
+                <div t-if="configured" class="o_runtime_grid">
+                    <div class="o_runtime_main">
+                        <div t-attf-class="o_runtime_panel o_runtime_balance o_runtime_#{clock and clock['tone'] or 'none'}">
+                            <div class="min-w-0">
+                                <span class="o_runtime_label">Time left</span>
+                                <div t-if="clock" class="o_runtime_time">
+                                    <t t-foreach="clock['parts']" t-as="part">
+                                        <span class="o_runtime_number" t-esc="part[0]"/><span class="o_runtime_unit" t-esc="part[1]"/>
+                                    </t>
+                                </div>
+                                <div t-elif="status_known and not metered" class="o_runtime_time">
+                                    <span class="o_runtime_number">∞</span><span class="o_runtime_unit">Unlimited</span>
+                                </div>
+                                <p t-else="" class="mb-0 mt-1">Not available right now. Just after a wake it takes a minute:
+                                    <a href="/runtime_control">refresh</a>.</p>
+                            </div>
+                            <a t-if="metered or not status_known" class="btn btn-primary o_runtime_add" t-att-href="recharge_url">
+                                <i class="fa fa-plus me-1"/> Add hours
+                            </a>
+                            <p t-if="clock and clock['tone'] != 'success'" class="o_runtime_warning_text">
+                                <t t-if="clock['tone'] == 'danger'">It falls asleep in a few minutes: add hours to keep it awake.</t>
+                                <t t-else="">Less than an hour left: add hours to keep it awake.</t>
+                            </p>
+                            <dl t-if="clock" class="o_runtime_stats">
+                                <div><dt>Per hour awake</dt>
+                                    <dd><t t-if="hourly_rate"><t t-esc="'{:,.0f}'.format(hourly_rate).replace(',', ' ')"/> FCFA</t><t t-else="">—</t></dd></div>
+                                <div><dt>Falls asleep around</dt><dd t-esc="asleep_at or '—'"/></div>
+                                <div><dt>Time worth</dt>
+                                    <dd><t t-if="worth"><t t-esc="'{:,.0f}'.format(worth).replace(',', ' ')"/> FCFA</t><t t-else="">—</t></dd></div>
+                            </dl>
+                            <p t-elif="status_known and not metered" class="o_runtime_warning_text text-muted">
+                                This site is not charged by the hour: it stays awake.</p>
+                            <p t-if="metered or not status_known" class="o_runtime_note">
+                                When the time runs out the site falls asleep. Nothing is lost: it wakes when
+                                someone opens its address and pays for more time.
+                            </p>
+                        </div>
+                    </div>
+
+                    <aside class="o_runtime_panel o_runtime_side">
+                        <div>
+                            <h2>This site</h2>
+                            <a class="o_runtime_address text-break" t-att-href="site_url" t-esc="host"/>
+                            <a class="btn btn-outline-primary w-100 mt-3" t-att-href="back_url">
+                                <i class="fa fa-arrow-left me-1"/> Back to Odoo
+                            </a>
+                        </div>
+                        <div class="o_runtime_sleep">
+                            <p class="o_runtime_hint">Not using it for a while? Put it to sleep now,
+                                and stop paying for time awake.</p>
+                            <!-- The question lives in aria-label: Odoo translates that, not onsubmit. -->
+                            <form method="post" action="/runtime_control/sleep"
+                                  aria-label="Put this site to sleep now? Everyone using it will be disconnected."
+                                  onsubmit="return confirm(this.getAttribute('aria-label'))">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <button class="btn btn-outline-secondary w-100" type="submit">
+                                    <i class="fa fa-moon-o me-1"/> Sleep now
+                                </button>
+                            </form>
+                        </div>
+                        <a class="o_runtime_delete" t-att-href="delete_url">Delete this site…</a>
+                    </aside>
+                </div>
+                <div t-else="" class="o_runtime_panel text-muted">Runtime control is not available for this deployment.</div>
+            </section>
         </t>
     </template>
 
