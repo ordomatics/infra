@@ -68,3 +68,48 @@ class TestRuntimeControl(HttpCase):
             response = self.url_open('/runtime_control/sleep', data={'csrf_token': csrf})
         self.assertEqual(response.status_code, 200)
         self.assertIn('could not be put to sleep', response.text)
+
+    def _page(self, status):
+        new_test_user(self.env, 'mo', groups='runtime_control.group_runtime_control')
+        self.authenticate('mo', 'mo')
+        with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': 'x'}), \
+                patch.object(RuntimeControl, '_central', return_value=status):
+            return self.url_open('/runtime_control').text
+
+    def test_the_page_shows_the_time_left_and_its_price(self):
+        page = self._page({'ok': True, 'metered': True, 'remaining_seconds': 2 * 86400 + 4 * 3600 + 5 * 60,
+                           'hourly_rate': 60})
+        self.assertIn('o_runtime_success', page)
+        self.assertRegex(page, r'>2</span><span[^>]*>d<')
+        self.assertIn('Per hour awake', page)
+        self.assertIn('60 FCFA', page)
+        self.assertIn('3 125 FCFA', page)
+        self.assertIn('Add hours', page)
+        self.assertIn('Sleep now', page)
+
+    def test_little_time_left_reads_like_the_clock_and_drops_empty_units(self):
+        page = self._page({'ok': True, 'metered': True, 'remaining_seconds': 25 * 60})
+        self.assertIn('o_runtime_orange', page)
+        self.assertNotRegex(page, r'>0</span><span[^>]*>d<')
+        self.assertRegex(page, r'>25</span><span[^>]*>min<')
+
+    def test_just_after_a_wake_it_says_the_time_is_coming(self):
+        page = self._page({'ok': False, 'error': 'Not authorized.'})
+        self.assertIn('Not available right now', page)
+        self.assertIn('Add hours', page)
+
+    def test_a_site_not_charged_by_the_hour_has_no_time_to_buy(self):
+        page = self._page({'ok': True, 'metered': False, 'remaining_seconds': 0})
+        self.assertIn('Unlimited', page)
+        self.assertNotIn('Add hours', page)
+
+    def test_a_failed_sleep_keeps_the_page_whole(self):
+        new_test_user(self.env, 'ana', groups='runtime_control.group_runtime_control')
+        self.authenticate('ana', 'ana')
+        csrf = self.url_open('/runtime_control').text.split('csrf_token: "')[1].split('"')[0]
+        statuses = [{'ok': False, 'error': 'Busy.'}, {'ok': True, 'metered': True, 'remaining_seconds': 7200}]
+        with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': 'x'}), \
+                patch.object(RuntimeControl, '_central', side_effect=statuses):
+            response = self.url_open('/runtime_control/sleep', data={'csrf_token': csrf})
+        self.assertIn('Busy.', response.text)
+        self.assertIn('Add hours', response.text)

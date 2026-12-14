@@ -21,6 +21,9 @@ the operation; this module only requests it and shows the transition page.
             "runtime_control/static/src/xml/runtime_control.xml",
             "runtime_control/static/src/scss/runtime_control.scss",
         ],
+        "web.assets_frontend": [
+            "runtime_control/static/src/scss/runtime_control_page.scss",
+        ],
     },
     "installable": True,
     "auto_install": False,

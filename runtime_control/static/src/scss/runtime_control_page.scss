@@ -1,0 +1,79 @@
+// Laid out like the affiliation page: a large balance with its figures, the rest beside it.
+.o_runtime_page {
+    --rc-line: #d9dfe8;
+    --rc-muted: #657084;
+    --rc-tint: #f2f7ff;
+    --rc-tint-line: #dbe7ff;
+    max-width: 980px;
+    margin: 24px auto 48px;
+
+    .min-w-0 { min-width: 0; }
+    h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+}
+.o_runtime_head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px;
+    h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; }
+    p { margin: 0; color: var(--rc-muted); }
+}
+.o_runtime_badge {
+    flex: 0 0 auto; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    background: #e3f4ea; color: #14693d;
+}
+// The site's details and rarer actions on the left; on a phone they come after the time.
+.o_runtime_grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.o_runtime_main { display: grid; gap: 16px; min-width: 0; }
+.o_runtime_panel { background: #fff; border: 1px solid var(--rc-line); border-radius: 12px; padding: 18px; min-width: 0; }
+.o_runtime_hint { margin: 0; font-size: 13px; color: var(--rc-muted); }
+
+.o_runtime_balance {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 16px; align-items: center;
+    background: var(--rc-tint); border-color: var(--rc-tint-line);
+    &.o_runtime_warning { --rc-tint: #fff8e1; --rc-tint-line: #f3dc8c; --rc-tone: #8a6500; }
+    &.o_runtime_orange { --rc-tint: #fff1e6; --rc-tint-line: #f6c39a; --rc-tone: #c2560a; }
+    &.o_runtime_danger { --rc-tint: #fdecec; --rc-tint-line: #f2b8b8; --rc-tone: var(--bs-danger); }
+}
+.o_runtime_label { display: block; font-size: 13px; color: var(--rc-muted); }
+.o_runtime_time { line-height: 1.1; color: var(--rc-tone, inherit); }
+.o_runtime_number { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.o_runtime_unit { font-size: 16px; font-weight: 600; opacity: 0.7; margin: 0 10px 0 2px; }
+.o_runtime_warning_text { grid-column: 1 / -1; margin: 0; font-size: 13.5px; font-weight: 600; color: var(--rc-tone, inherit); }
+.o_runtime_stats {
+    grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    margin: 0; padding-top: 14px; border-top: 1px solid var(--rc-tint-line);
+    dt { font-size: 12.5px; font-weight: 400; color: var(--rc-muted); }
+    dd { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+}
+.o_runtime_note {
+    grid-column: 1 / -1; margin: 0; padding-top: 12px; border-top: 1px solid var(--rc-tint-line);
+    font-size: 13px; color: var(--rc-muted);
+}
+.o_runtime_side {
+    // The site's own colour, very light: it reads as the site's card on any theme.
+    --rc-side: var(--bs-primary, #714b67);
+    --rc-line: color-mix(in srgb, var(--rc-side) 28%, white);
+    order: -1;
+    display: flex; flex-direction: column;
+    padding: 24px;
+    background: color-mix(in srgb, var(--rc-side) 12%, white);
+    border-color: var(--rc-line);
+    // One rhythm: 20px between sections, each after the first under a rule.
+    > * + * { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rc-line); }
+    h2 { margin-bottom: 6px; color: var(--rc-side); }
+    .o_runtime_address { display: block; font-weight: 600; }
+    .o_runtime_hint { margin-bottom: 12px; line-height: 1.5; }
+    .o_runtime_delete {
+        font-size: 13px; color: var(--rc-muted); text-decoration: none;
+        &:hover { color: var(--bs-danger); text-decoration: underline; }
+    }
+}
+
+@media (max-width: 767px) {
+    .o_runtime_page { margin-top: 12px; }
+    .o_runtime_head h1 { font-size: 18px; word-break: normal; overflow-wrap: normal; }
+    .o_runtime_head { flex-direction: column-reverse; gap: 6px; }
+    .o_runtime_grid, .o_runtime_balance { grid-template-columns: minmax(0, 1fr); }
+    .o_runtime_side { order: 0; }
+    .o_runtime_add { justify-self: start; }
+    .o_runtime_number { font-size: 30px; }
+    .o_runtime_stats dd { font-size: 14px; }
+}
