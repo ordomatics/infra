@@ -1,6 +1,6 @@
 {
     "name": "Database Init Guard",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "category": "Technical",
     "summary": "Keeps a database out of routing and cron while it is being initialised",
     "description": """
@@ -21,6 +21,9 @@ job starting, an empty database is routable and Odoo answers 500 for it.
 It also keeps a busy one-process server answering: the database list is read
 once per few seconds rather than by every request without a session, and a
 request waits for a database connection rather than failing (``pool.py``).
+
+With ``ODOO_STOP_TIMEOUT`` set, a stopping server lets running requests and queue
+jobs finish first (``stop.py``).
 
 A name no database serves answers "no site here yet" instead of a database
 selector with nothing in it.
