@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 import odoo
+from odoo.http import router
 from odoo.tests.common import HttpCase, tagged
 
 
@@ -11,7 +12,7 @@ class TestSelector(HttpCase):
         # No cookie, and no database matches the name asked for.
         self.opener.cookies.clear()
         with patch.dict(odoo.tools.config.options, {'list_db': list_db}), \
-                patch('odoo.http.db_filter', return_value=[]), patch('odoo.http.db_list', return_value=[]):
+                patch.object(router, 'db_filter', return_value=[]), patch.object(router, 'db_list', return_value=[]):
             return self.opener.get(self.base_url() + '/web/database/selector', timeout=20)
 
     def test_a_name_nothing_serves_says_there_is_no_site_yet(self):
