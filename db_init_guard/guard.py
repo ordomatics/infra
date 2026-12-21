@@ -90,7 +90,7 @@ def listed_dbs(list_dbs):
     if _listing.acquire(blocking=not _listed):
         try:
             if not fresh():
-                names = list_dbs(True)
+                names = list_dbs(force=True)
                 if not names:
                     return names  # a failed read, as often as none at all
                 _listed.update(at=time.monotonic(), names=tuple(names))
@@ -100,16 +100,17 @@ def listed_dbs(list_dbs):
 
 
 def patch_database_listing():
+    import sys
     import odoo
-    from odoo import http
-    from odoo.service import db as service_db
+    from odoo.http import router
+    from odoo.modules import db as modules_db
 
-    list_dbs = service_db.list_dbs
-    db_filter = http.db_filter
+    list_dbs = modules_db.list_dbs
+    db_filter = router.db_filter
 
-    def guarded_list_dbs(force=False):
+    def guarded_list_dbs(*, force=False):
         if not odoo.tools.config["list_db"] and not force:
-            return list_dbs(force)  # refuses
+            return list_dbs(force=force)  # refuses
         names = listed_dbs(list_dbs)
         hidden = hidden_dbs(names)
         return [name for name in names if name not in hidden]
@@ -118,7 +119,10 @@ def patch_database_listing():
         hidden = hidden_dbs(dbs)
         return db_filter([name for name in dbs if name not in hidden], host)
 
-    service_db.list_dbs = guarded_list_dbs
-    http.db_filter = guarded_db_filter
+    modules_db.list_dbs = guarded_list_dbs
+    router.db_filter = guarded_db_filter
+    for module in tuple(sys.modules.values()):
+        if module and getattr(module, 'db_filter', None) is db_filter:
+            module.db_filter = guarded_db_filter
     _logger.info("db_init_guard: databases marked %s or not yet initialised are hidden",
                  " or ".join(MARKERS))

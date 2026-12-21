@@ -23,12 +23,13 @@ def _request_host():
 
 
 def patch_db_filter():
-    from odoo import http
+    import sys
+    from odoo.http import router
 
     aliases = host_aliases()
     if not aliases:
         return
-    db_filter = http.db_filter
+    db_filter = router.db_filter
 
     def aliased_db_filter(dbs, host=None):
         if host is None:
@@ -37,5 +38,8 @@ def patch_db_filter():
             host = aliases.get(host.partition(":")[0].lower(), host)
         return db_filter(dbs, host)
 
-    http.db_filter = aliased_db_filter
+    router.db_filter = aliased_db_filter
+    for module in tuple(sys.modules.values()):
+        if module and getattr(module, 'db_filter', None) is db_filter:
+            module.db_filter = aliased_db_filter
     _logger.info("host_aliases: %s", ", ".join("%s -> %s" % item for item in aliases.items()))
