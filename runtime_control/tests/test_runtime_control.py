@@ -113,3 +113,17 @@ class TestRuntimeControl(HttpCase):
             response = self.url_open('/runtime_control/sleep', data={'csrf_token': csrf})
         self.assertIn('Busy.', response.text)
         self.assertIn('Add hours', response.text)
+
+    def test_the_credits_card_shows_ai_and_lists_the_credits_to_come(self):
+        page = self._page({'ok': True, 'metered': True, 'remaining_seconds': 3600, 'hourly_rate': 60,
+                           'credits': {'ai': {'balance': 87.4, 'topup_url': 'https://platform.example.test/my/billing?space=7'}}})
+        self.assertIn('Credits', page)
+        self.assertIn('87 FCFA', page)
+        self.assertIn('href="https://platform.example.test/my/billing?space=7"', page)
+        for kind in ('whatsapp', 'telephony', 'sms'):
+            self.assertIn('o_runtime_credit_%s o_runtime_credit_soon' % kind, page)
+        self.assertEqual(page.count('Coming soon'), 3)
+
+    def test_an_app_without_ai_from_us_shows_it_to_come_too(self):
+        page = self._page({'ok': True, 'metered': True, 'remaining_seconds': 3600, 'credits': {}})
+        self.assertEqual(page.count('Coming soon'), 4)
