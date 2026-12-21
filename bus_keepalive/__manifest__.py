@@ -12,7 +12,8 @@ after ~5 minutes of inactivity. The bus dispatcher's LISTEN connection sits idle
 between NOTIFY events, so the OS never detects the dead socket — ``select()``
 just keeps timing out forever, and bus notifications stop arriving.
 
-This module patches ``ImDispatch.loop()`` to enable TCP keepalives on the
+On Odoo 19 this module patches ``ImDispatch.loop()``. On Odoo 20 it patches
+``BusDispatcher._listener_loop()`` to enable TCP keepalives on the
 underlying socket so the kernel detects dead connections within ~30 seconds:
 
 - ``keepalives = 1`` (enable)

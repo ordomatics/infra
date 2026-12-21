@@ -11,5 +11,7 @@ def skip_websocket_process():
     """For a pod that gets no websocket traffic (ODOO_WEBSOCKET_PROCESS=0)."""
     if os.environ.get("ODOO_WEBSOCKET_PROCESS", "1") != "0":
         return
-    server.PreforkServer.long_polling_spawn = lambda self: None
+    # Odoo 20 starts gevent workers through process_spawn.
+    from odoo.tools import config
+    config['gevent_workers'] = 0
     _logger.info("bus_keepalive: no websocket process in this pod")
