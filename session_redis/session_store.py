@@ -96,7 +96,6 @@ class RedisSessionStore:
     Implements the interface Odoo expects:
         get(sid), save(session), delete(session), new(),
         rotate(session, env), generate_key(), is_valid_key(key), vacuum(),
-        get_missing_session_identifiers(ids), delete_from_identifiers(ids)
     """
 
     def __init__(self, session_class, renew_missing=True):
@@ -151,32 +150,6 @@ class RedisSessionStore:
 
     def vacuum(self, max_lifetime=None):
         pass  # Redis TTL handles expiry — nothing to sweep
-
-    # -- device log (res.device) --------------------------------------------
-    # An identifier is the first 42 chars of a sid, as res.device.log stores it.
-
-    def get_missing_session_identifiers(self, identifiers):
-        """The identifiers with no live session. Nothing when Redis cannot be
-        read: the caller revokes whatever this returns."""
-        try:
-            keys = _scan(_KEY_PREFIX + "*")
-        except Exception as exc:
-            _logger.warning("session_redis: cannot list sessions: %s", exc)
-            return set()
-        present = {k.decode()[len(_KEY_PREFIX):][:42] for k in keys}
-        return set(identifiers) - present
-
-    def delete_from_identifiers(self, identifiers):
-        """Logs out a device: drops every session its identifier prefixes."""
-        from odoo.http import _session_identifier_re
-        for identifier in identifiers:
-            # Also keeps glob characters out of the SCAN pattern.
-            if not _session_identifier_re.match(identifier):
-                continue
-            keys = _scan(_KEY_PREFIX + identifier + "*")
-            if keys:
-                _command("DEL", *keys)
-
 
 # ---------------------------------------------------------------------------
 # post_load entry point
