@@ -12,6 +12,7 @@ import threading
 import time
 
 from odoo.service import server
+import odoo
 
 _logger = logging.getLogger(__name__)
 
@@ -28,8 +29,8 @@ def _running():
 
 
 def wait_for_running(timeout):
-    # A reload is Odoo getting rid of a request over its limits.
-    if server.server_phoenix:
+    # Odoo 17 marks its reload path on the odoo module.
+    if getattr(odoo, 'phoenix', False):
         return
     started = told = time.monotonic()
     running = _running()
