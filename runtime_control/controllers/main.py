@@ -39,7 +39,7 @@ class RuntimeControl(http.Controller):
     def _central(self, path, host):
         return request.env['runtime_control.platform'].sudo()._post(path, host, self._admin_phone())
 
-    @http.route('/runtime_control/status', type='json', auth='user')
+    @http.route('/runtime_control/status', type='jsonrpc', auth='user')
     def status(self):
         if not self._allowed():
             raise AccessDenied()

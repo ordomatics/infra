@@ -1,6 +1,6 @@
 {
     "name": "Session Store: Redis",
-    "version": "18.0.1.0.0",
+    "version": "19.0.1.0.0",
     "category": "Technical",
     "summary": "Replaces Odoo's file-based session store with Redis for multi-pod deployments",
     "description": """

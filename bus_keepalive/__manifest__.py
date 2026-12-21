@@ -1,6 +1,6 @@
 {
     "name": "Bus TCP Keepalive",
-    "version": "18.0.1.2.0",
+    "version": "19.0.1.2.0",
     "category": "Technical",
     "summary": "Adds TCP keepalives to the bus LISTEN/NOTIFY connection for Neon/cloud PostgreSQL",
     "description": """
