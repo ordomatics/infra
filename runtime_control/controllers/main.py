@@ -3,7 +3,6 @@ import logging
 import os
 import urllib.parse
 
-import requests
 
 from odoo import http
 from odoo.exceptions import AccessDenied
@@ -37,23 +36,8 @@ class RuntimeControl(http.Controller):
         partner = admin.sudo().partner_id if admin else None
         return partner and (partner.mobile or partner.phone) or False
 
-    @staticmethod
-    def _base():
-        return os.environ.get('RUNTIME_CONTROL_BASE_URL', 'https://odoo.ordomatics.com').rstrip('/')
-
     def _central(self, path, host):
-        token = os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip()
-        base = self._base()
-        if not token:
-            return None
-        try:
-            response = requests.post(
-                f'{base}{path}', json={'host': host, 'admin_phone': self._admin_phone()},
-                headers={'Authorization': f'Bearer {token}'}, timeout=10)
-            return response.json()
-        except (requests.RequestException, ValueError):
-            _logger.exception('runtime_control: central request failed for %s', host)
-            return None
+        return request.env['runtime_control.platform'].sudo()._post(path, host, self._admin_phone())
 
     @http.route('/runtime_control/status', type='json', auth='user')
     def status(self):
@@ -91,9 +75,9 @@ class RuntimeControl(http.Controller):
             'worth': remaining and status.get('hourly_rate') and int(remaining / 3600 * status['hourly_rate']),
             'site_url': 'https://%s' % host,
             # Whichever provider the platform takes payments with: it chooses, not the app.
-            'recharge_url': '%s/runtime/recharge?%s' % (self._base(), query),
+            'recharge_url': '%s/runtime/recharge?%s' % (request.env['runtime_control.platform']._base(), query),
             # The platform checks who owns it and asks for the name typed out.
-            'delete_url': '%s/runtime/delete?%s' % (self._base(), query),
+            'delete_url': '%s/runtime/delete?%s' % (request.env['runtime_control.platform']._base(), query),
             'credits': _credits(status.get('credits') if status.get('ok') else None),
         }
 
