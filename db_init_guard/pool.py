@@ -23,7 +23,7 @@ WAIT = float(os.environ.get("ODOO_DB_POOL_WAIT", "10"))
 SLOW = 1.0
 
 # The Odoo code these replace. Anything else is left as Odoo wrote it.
-KNOWN = frozenset({"d5437aa4a527ae9a"})
+KNOWN = frozenset({"15bc91ecdb928872"})
 
 
 def _available(pool):
@@ -31,7 +31,7 @@ def _available(pool):
 
 
 def _drop(pool, cnx):
-    pool._connections[:] = [entry for entry in pool._connections if entry[0] is not cnx]
+    pool._connections[:] = [entry for entry in pool._connections if entry is not cnx]
     if not cnx.closed:
         cnx.close()
 
@@ -42,25 +42,24 @@ def _reserve(pool, connection_info):
     from odoo.sql_db import MAX_IDLE_TIMEOUT
 
     now = time.time()
-    for entry in list(pool._connections):
-        cnx, used, last_used = entry
-        if not used and not cnx.closed and now - last_used > MAX_IDLE_TIMEOUT:
+    for cnx in list(pool._connections):
+        if not cnx._pool_in_use and not cnx.closed and now - cnx._pool_last_used > MAX_IDLE_TIMEOUT:
             cnx.close()
         if cnx.closed:
             _drop(pool, cnx)
         elif getattr(cnx, "leaked", False):
             delattr(cnx, "leaked")
-            entry[1] = False
+            cnx._pool_in_use = False
             _logger.info("%r: Free leaked connection to %r", pool, cnx.dsn)
 
-    for entry in pool._connections:
-        if not entry[1] and pool._dsn_equals(entry[0].dsn, connection_info):
-            entry[1] = True
-            return entry[0]
+    for cnx in pool._connections:
+        if not cnx._pool_in_use and pool._dsn_equals(cnx.dsn, connection_info):
+            cnx._pool_in_use = True
+            return cnx
 
     opening = pool.__dict__.setdefault("_opening", 0)
     if len(pool._connections) + opening >= pool._maxconn:
-        idle = next((cnx for cnx, used, _last in pool._connections if not used), None)
+        idle = next((cnx for cnx in pool._connections if not cnx._pool_in_use), None)
         if idle is None:
             return None
         _drop(pool, idle)
@@ -110,7 +109,10 @@ def borrow(pool, connection_info):
                 if cnx is None:
                     available.notify()
                 else:
-                    pool._connections.append([cnx, True, 0])
+                    if cnx is not None:
+                        cnx._pool_in_use = True
+                        cnx._pool_last_used = 0
+                        pool._connections.append(cnx)
         return cnx
 
 
