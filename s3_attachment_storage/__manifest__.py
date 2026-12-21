@@ -1,6 +1,6 @@
 {
     "name": "S3 Attachment Storage Bootstrap",
-    "version": "18.0.1.0.0",
+    "version": "20.0.1.0.0",
     "category": "Technical",
     "summary": "Configures fs_attachment_s3 as the default attachment storage from AWS_* env vars",
     "description": """
