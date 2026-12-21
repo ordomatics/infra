@@ -1,9 +1,16 @@
 from unittest.mock import patch
+import re
 
 from odoo.tests.common import HttpCase, TransactionCase, new_test_user, tagged
 
 from odoo.addons.runtime_control.controllers.main import RuntimeControl
 from odoo.addons.runtime_control.models import runtime_platform
+
+
+def _csrf_token(page):
+    match = re.search(r'name="csrf_token" value="([^"]+)"', page)
+    assert match, 'The runtime control page did not render a CSRF token.'
+    return match.group(1)
 
 
 @tagged('post_install', '-at_install')
@@ -26,8 +33,7 @@ class TestRuntimeControl(HttpCase):
             self.assertEqual((result['remaining_seconds'], result['metered']), expected)
 
     def test_the_administrators_phone_goes_with_the_request(self):
-        self.env.ref('base.user_admin').partner_id.mobile = '+221771234567'
-        self.env.ref('base.user_admin').partner_id.phone = False
+        self.env.ref('base.user_admin').partner_id.phone = '+221771234567'
         new_test_user(self.env, 'tom', groups='runtime_control.group_runtime_control')
         self.authenticate('tom', 'tom')
         with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': 'x'}), \
@@ -39,9 +45,9 @@ class TestRuntimeControl(HttpCase):
     def test_the_sleeping_page_never_sends_the_form_again(self):
         new_test_user(self.env, 'kim', groups='runtime_control.group_runtime_control')
         self.authenticate('kim', 'kim')
-        csrf = self.url_open('/runtime_control').text.split('csrf_token: "')[1].split('"')[0]
         with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': 'x'}), \
                 patch.object(RuntimeControl, '_central', return_value={'ok': True}):
+            csrf = _csrf_token(self.url_open('/runtime_control').text)
             page = self.url_open('/runtime_control/sleep', data={'csrf_token': csrf}).text
         self.assertIn('Going to sleep', page)
         self.assertNotIn('reload()', page)
@@ -62,10 +68,10 @@ class TestRuntimeControl(HttpCase):
     def test_sleeping_while_the_platform_is_unreachable_says_so(self):
         new_test_user(self.env, 'bob', groups='runtime_control.group_runtime_control')
         self.authenticate('bob', 'bob')
-        page = self.url_open('/runtime_control')
-        csrf = page.text.split('csrf_token: "')[1].split('"')[0]
         with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': 'x'}), \
                 patch.object(RuntimeControl, '_central', return_value=None):
+            page = self.url_open('/runtime_control')
+            csrf = _csrf_token(page.text)
             response = self.url_open('/runtime_control/sleep', data={'csrf_token': csrf})
         self.assertEqual(response.status_code, 200)
         self.assertIn('could not be put to sleep', response.text)
@@ -107,7 +113,9 @@ class TestRuntimeControl(HttpCase):
     def test_a_failed_sleep_keeps_the_page_whole(self):
         new_test_user(self.env, 'ana', groups='runtime_control.group_runtime_control')
         self.authenticate('ana', 'ana')
-        csrf = self.url_open('/runtime_control').text.split('csrf_token: "')[1].split('"')[0]
+        with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': 'x'}), \
+                patch.object(RuntimeControl, '_central', return_value={'ok': True}):
+            csrf = _csrf_token(self.url_open('/runtime_control').text)
         statuses = [{'ok': False, 'error': 'Busy.'}, {'ok': True, 'metered': True, 'remaining_seconds': 7200}]
         with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': 'x'}), \
                 patch.object(RuntimeControl, '_central', side_effect=statuses):
