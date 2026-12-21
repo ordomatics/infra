@@ -6,7 +6,7 @@
                 t-att-title="title" t-att-aria-label="title"
                 t-on-click="openRuntime">
             <i class="fa fa-power-off" role="img" aria-hidden="true"/>
-            <span class="ms-1" t-esc="balanceLabel"/>
+            <span class="ms-1" t-out="balanceLabel"/>
         </button>
     </t>
 </templates>
