@@ -94,6 +94,7 @@ class RuntimeControl(http.Controller):
             'recharge_url': '%s/runtime/recharge?%s' % (self._base(), query),
             # The platform checks who owns it and asks for the name typed out.
             'delete_url': '%s/runtime/delete?%s' % (self._base(), query),
+            'credits': _credits(status.get('credits') if status.get('ok') else None),
         }
 
     @http.route('/runtime_control/sleep', type='http', auth='user', methods=['POST'],
@@ -110,6 +111,22 @@ class RuntimeControl(http.Controller):
             return request.render('runtime_control.page', self._page_values(
                 host, (payload or {}).get('error') or request.env._('The servers could not be put to sleep.')))
         return request.render('runtime_control.sleeping', {'host': host})
+
+
+# Paid apart from the time awake. The platform sends those that exist; the others are shown to come.
+CREDIT_KINDS = (('ai', 'fa-magic'), ('whatsapp', 'fa-whatsapp'), ('telephony', 'fa-phone'), ('sms', 'fa-commenting-o'))
+
+
+def _credits(sent):
+    _ = request.env._
+    labels = {'ai': _('AI'), 'whatsapp': _('WhatsApp'), 'telephony': _('Telephony'), 'sms': _('SMS')}
+    rows = []
+    for kind, icon in CREDIT_KINDS:
+        credit = (sent or {}).get(kind) or {}
+        rows.append({'kind': kind, 'icon': icon, 'label': labels[kind],
+                     'live': 'balance' in credit, 'balance': credit.get('balance'),
+                     'topup_url': credit.get('topup_url'), 'unknown': sent is None})
+    return rows
 
 
 # The navbar clock's thresholds (runtime_control.js), so both read alike.

@@ -49,6 +49,24 @@
                                 someone opens its address and pays for more time.
                             </p>
                         </div>
+
+                        <div class="o_runtime_panel o_runtime_credits">
+                            <h2>Credits</h2>
+                            <p class="o_runtime_hint">Paid apart from the time awake: using them never shortens it.</p>
+                            <ul class="o_runtime_credit_list">
+                                <li t-foreach="credits" t-as="credit"
+                                    t-attf-class="o_runtime_credit o_runtime_credit_#{credit['kind']} #{'' if credit['live'] else 'o_runtime_credit_soon'}">
+                                    <i t-attf-class="fa #{credit['icon']} o_runtime_credit_icon" role="img" aria-hidden="true"/>
+                                    <span class="o_runtime_credit_name" t-esc="credit['label']"/>
+                                    <t t-if="credit['live']">
+                                        <span class="o_runtime_credit_amount"><t t-esc="'{:,.0f}'.format(max(0, credit['balance'])).replace(',', ' ')"/> FCFA</span>
+                                        <a t-if="credit['topup_url']" class="btn btn-sm btn-outline-primary" t-att-href="credit['topup_url']">Top up</a>
+                                    </t>
+                                    <span t-elif="credit['unknown']" class="o_runtime_credit_amount text-muted">—</span>
+                                    <span t-else="" class="o_runtime_credit_badge">Coming soon</span>
+                                </li>
+                            </ul>
+                        </div>
                     </div>
 
                     <aside class="o_runtime_panel o_runtime_side">

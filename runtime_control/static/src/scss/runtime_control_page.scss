@@ -77,3 +77,19 @@
     .o_runtime_number { font-size: 30px; }
     .o_runtime_stats dd { font-size: 14px; }
 }
+
+// Credits paid apart from the time: one row each, those to come greyed.
+.o_runtime_credit_list { list-style: none; margin: 12px 0 0; padding: 0; }
+.o_runtime_credit {
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 10px; align-items: center;
+    padding: 10px 0;
+    & + & { border-top: 1px solid var(--rc-line); }
+}
+.o_runtime_credit_icon { color: var(--rc-muted); text-align: center; }
+.o_runtime_credit_name { font-weight: 600; }
+.o_runtime_credit_amount { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.o_runtime_credit_soon { color: var(--rc-muted); .o_runtime_credit_name { font-weight: 400; } }
+.o_runtime_credit_badge {
+    grid-column: 3 / -1; justify-self: end; padding: 2px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; background: #eef0f4; color: var(--rc-muted);
+}

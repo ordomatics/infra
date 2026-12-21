@@ -195,3 +195,33 @@ msgstr "min"
 #: model_terms:ir.ui.view,arch_db:runtime_control.page
 msgid "refresh"
 msgstr "actualiser"
+
+#. module: runtime_control
+#: model_terms:ir.ui.view,arch_db:runtime_control.page
+msgid "Credits"
+msgstr "Crédits"
+
+#. module: runtime_control
+#: model_terms:ir.ui.view,arch_db:runtime_control.page
+msgid "Paid apart from the time awake: using them never shortens it."
+msgstr "Payés à part du temps d'éveil : les utiliser ne le raccourcit jamais."
+
+#. module: runtime_control
+#: model_terms:ir.ui.view,arch_db:runtime_control.page
+msgid "Top up"
+msgstr "Recharger"
+
+#. module: runtime_control
+#: model_terms:ir.ui.view,arch_db:runtime_control.page
+msgid "Coming soon"
+msgstr "Bientôt"
+
+#. module: runtime_control
+#: code:addons/runtime_control/controllers/main.py
+msgid "AI"
+msgstr "IA"
+
+#. module: runtime_control
+#: code:addons/runtime_control/controllers/main.py
+msgid "Telephony"
+msgstr "Téléphonie"
