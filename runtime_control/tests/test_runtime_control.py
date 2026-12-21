@@ -1,8 +1,9 @@
 from unittest.mock import patch
 
-from odoo.tests.common import HttpCase, new_test_user, tagged
+from odoo.tests.common import HttpCase, TransactionCase, new_test_user, tagged
 
 from odoo.addons.runtime_control.controllers.main import RuntimeControl
+from odoo.addons.runtime_control.models import runtime_platform
 
 
 @tagged('post_install', '-at_install')
@@ -30,7 +31,7 @@ class TestRuntimeControl(HttpCase):
         new_test_user(self.env, 'tom', groups='runtime_control.group_runtime_control')
         self.authenticate('tom', 'tom')
         with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': 'x'}), \
-                patch('odoo.addons.runtime_control.controllers.main.requests.post') as post:
+                patch('odoo.addons.runtime_control.models.runtime_platform.requests.post') as post:
             post.return_value.json.return_value = {'metered': True, 'remaining_seconds': 5}
             self.make_jsonrpc_request('/runtime_control/status', {})
         self.assertEqual(post.call_args.kwargs['json']['admin_phone'], '+221771234567')
@@ -127,3 +128,37 @@ class TestRuntimeControl(HttpCase):
     def test_an_app_without_ai_from_us_shows_it_to_come_too(self):
         page = self._page({'ok': True, 'metered': True, 'remaining_seconds': 3600, 'credits': {}})
         self.assertEqual(page.count('Coming soon'), 4)
+
+
+@tagged('post_install', '-at_install')
+class TestPlatformCredits(TransactionCase):
+    """ORD-144: the space's AI credits, for the editor's balance."""
+
+    def setUp(self):
+        super().setUp()
+        runtime_platform._credits_cache.clear()
+        self.addCleanup(runtime_platform._credits_cache.clear)
+        self.Platform = self.env['runtime_control.platform']
+
+    def _asked(self, answer):
+        with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': 'x'}), \
+                patch.object(type(self.Platform), '_post', return_value=answer) as post:
+            return self.Platform._ai_credits('space.example.test'), post
+
+    def test_the_space_credits_come_from_the_platform_and_are_kept_a_minute(self):
+        ai = {'balance': 42.5, 'topup_url': 'https://platform.example.test/my/billing?space=7'}
+        self.assertEqual(self._asked({'ok': True, 'credits': {'ai': ai}})[0], ai)
+        credits, post = self._asked({'ok': True, 'credits': {}})
+        self.assertEqual(credits, ai)
+        post.assert_not_called()
+
+    def test_an_unknown_balance_is_none_and_asked_again(self):
+        for answer in (None, {'ok': False}, {'ok': True, 'credits': {}}):
+            self.assertIsNone(self._asked(answer)[0])
+        self.assertTrue(self._asked(None)[1].called)
+
+    def test_no_token_asks_nothing(self):
+        with patch.dict('os.environ', {'RUNTIME_CONTROL_TOKEN': ''}), \
+                patch('odoo.addons.runtime_control.models.runtime_platform.requests.post') as post:
+            self.assertIsNone(self.Platform._ai_credits('space.example.test'))
+        post.assert_not_called()
