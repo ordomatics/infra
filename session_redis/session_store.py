@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import socket as _socket
+import time
 
 _logger = logging.getLogger(__name__)
 
@@ -94,34 +95,34 @@ class RedisSessionStore:
     Drop-in replacement for ``odoo.http.FilesystemSessionStore`` backed by Redis.
 
     Implements the interface Odoo expects:
-        get(sid), save(session), delete(session), new(),
-        rotate(session, env), generate_key(), is_valid_key(key), vacuum(),
+        get(sid, *, keep_sid=False), save(session), delete(session), new(),
+        rotate(session, env, *, soft=False), generate_key(), is_valid_session_id(sid), vacuum(),
         get_missing_session_identifiers(ids), delete_from_identifiers(ids)
     """
 
     def __init__(self, session_class, renew_missing=True):
         self.session_class = session_class
         self.renew_missing = renew_missing
-        # Delegate generate_key / is_valid_key to FilesystemSessionStore
+        # Delegate key generation and validation to Odoo 20 SessionStore
         # so we stay consistent with Odoo's key format.
-        from odoo.http import FilesystemSessionStore as _FS
+        from odoo.http.session import SessionStore as _FS
         self._fs = _FS.__new__(_FS)
 
     # -- key helpers ---------------------------------------------------------
 
-    def generate_key(self, salt=None):
-        return self._fs.generate_key(salt)
+    def generate_key(self):
+        return self._fs.generate_key()
 
-    def is_valid_key(self, key):
-        return self._fs.is_valid_key(key)
+    def is_valid_session_id(self, sid: str) -> bool:
+        return self._fs.is_valid_session_id(sid)
 
     # -- CRUD ----------------------------------------------------------------
 
     def new(self):
         return self.session_class({}, self.generate_key(), True)
 
-    def get(self, sid):
-        if not self.is_valid_key(sid):
+    def get(self, sid, *, keep_sid: bool = False):
+        if not self.is_valid_session_id(sid):
             return self.new()
         raw = _redis("GET", _KEY_PREFIX + sid)
         if raw:
@@ -130,7 +131,7 @@ class RedisSessionStore:
             except Exception as exc:
                 _logger.warning("session_redis: decode error for %s: %s", sid, exc)
         # Session not found or corrupt — return a blank session with the same SID
-        return self.session_class({}, sid, True)
+        return self.session_class({}, sid, False) if keep_sid else self.new()
 
     def save(self, session):
         _redis("SET", _KEY_PREFIX + session.sid,
@@ -139,15 +140,59 @@ class RedisSessionStore:
     def delete(self, session):
         _redis("DEL", _KEY_PREFIX + session.sid)
 
-    def rotate(self, session, env):
+    def delete_old_sessions(self, session):
+        """Finish Odoo's delayed cleanup after a soft session rotation."""
+        if 'gc_previous_sessions' not in session:
+            return
+        from odoo.http.session import SESSION_DELETION_TIMER
+        if session['create_time'] + SESSION_DELETION_TIMER < time.time():
+            self.delete_from_identifiers([session.sid[:42]])
+            del session['gc_previous_sessions']
+            self.save(session)
+
+    def rotate(self, session, env, *, soft: bool = False):
         """Called on login: assign new SID and recompute session token."""
-        self.delete(session)
-        session.sid = self.generate_key()
+        if soft:
+            recent_session = self.get(session.sid)
+            if 'next_sid' in recent_session:
+                session.sid = recent_session['next_sid']
+                return
+            next_sid = session.sid[:42] + self.generate_key()[42:]
+            session['next_sid'] = next_sid
+            from odoo.http.session import SESSION_DELETION_TIMER
+            session['deletion_time'] = time.time() + SESSION_DELETION_TIMER
+            self.save(session)
+            session['gc_previous_sessions'] = True
+            session.sid = next_sid
+            del session['deletion_time']
+            del session['next_sid']
+        else:
+            self.delete(session)
+            session.sid = self.generate_key()
         if session.uid and env:
             from odoo.service import security
             session.session_token = security.compute_session_token(session, env)
         session.should_rotate = False
+        session['create_time'] = time.time()
         self.save(session)
+
+    def refresh(self, sessions):
+        """Reload sessions from Redis, follow rotations, and discard expired ones."""
+        now = time.time()
+        refreshed_by_sid = {}
+        for session in sessions:
+            sid = session.sid
+            if sid in refreshed_by_sid:
+                continue
+            session = self.get(sid, keep_sid=True)
+            while next_sid := session.get('next_sid'):
+                session = self.get(next_sid, keep_sid=True)
+            if session.is_new:
+                continue
+            self.delete_old_sessions(session)
+            if session.get('deletion_time', float('inf')) > now:
+                refreshed_by_sid[sid] = session
+        return refreshed_by_sid
 
     def vacuum(self, max_lifetime=None):
         pass  # Redis TTL handles expiry — nothing to sweep
@@ -168,7 +213,7 @@ class RedisSessionStore:
 
     def delete_from_identifiers(self, identifiers):
         """Logs out a device: drops every session its identifier prefixes."""
-        from odoo.http import _session_identifier_re
+        from odoo.http.session import _session_identifier_re
         for identifier in identifiers:
             # Also keeps glob characters out of the SCAN pattern.
             if not _session_identifier_re.match(identifier):
@@ -195,10 +240,11 @@ def patch_session_store():
     instance on first access — if the original ``FilesystemSessionStore``
     was already cached, a class-level patch alone would be shadowed.
     """
-    from odoo.http import Application, Session, root
-    from odoo.tools.func import lazy_property
+    from odoo.http.session import Session
+    from odoo.http.router import Application, root
+    from functools import cached_property
 
-    @lazy_property
+    @cached_property
     def _get_store(self):
         store = RedisSessionStore(Session, renew_missing=True)
         _logger.info(
@@ -207,6 +253,7 @@ def patch_session_store():
         )
         return store
 
+    _get_store.__set_name__(Application, "session_store")
     Application.session_store = _get_store
     # Clear any already-cached instance attribute so the new descriptor fires
     if root is not None:

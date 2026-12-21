@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from odoo.http import Session
+from odoo.http.session import Session
 from odoo.tests.common import BaseCase, tagged
 
 from .. import session_store
@@ -59,3 +59,21 @@ class TestRedisSessionStore(BaseCase):
         self.store.delete_from_identifiers({'*' * 42})
 
         self.assertEqual(self.store.get(other.sid).get('uid'), 2)
+
+    def test_soft_rotation_keeps_old_session_until_delayed_cleanup(self):
+        session = self._session()
+        old_sid = session.sid
+
+        self.store.rotate(session, None, soft=True)
+
+        self.assertNotEqual(session.sid, old_sid)
+        self.assertEqual(session.sid[:42], old_sid[:42])
+        self.assertTrue(session.get('gc_previous_sessions'))
+        self.assertEqual(self.store.get(old_sid).get('uid'), 2)
+
+        with patch.object(session_store.time, 'time', return_value=session['create_time'] + 121):
+            self.store.delete_old_sessions(session)
+
+        self.assertFalse(session.get('gc_previous_sessions'))
+        self.assertFalse(self.store.get(old_sid).get('uid'))
+        self.assertEqual(self.store.get(session.sid).get('uid'), 2)
