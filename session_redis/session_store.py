@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import socket as _socket
+import time
 
 _logger = logging.getLogger(__name__)
 
@@ -139,14 +140,40 @@ class RedisSessionStore:
     def delete(self, session):
         _redis("DEL", _KEY_PREFIX + session.sid)
 
-    def rotate(self, session, env):
+    def delete_old_sessions(self, session):
+        """Finish Odoo's delayed cleanup after a soft session rotation."""
+        if 'gc_previous_sessions' not in session:
+            return
+        from odoo.http import SESSION_DELETION_TIMER
+        if session['create_time'] + SESSION_DELETION_TIMER < time.time():
+            self.delete_from_identifiers([session.sid[:42]])
+            del session['gc_previous_sessions']
+            self.save(session)
+
+    def rotate(self, session, env, soft=False):
         """Called on login: assign new SID and recompute session token."""
-        self.delete(session)
-        session.sid = self.generate_key()
+        if soft:
+            recent_session = self.get(session.sid)
+            if 'next_sid' in recent_session:
+                session.sid = recent_session['next_sid']
+                return
+            next_sid = session.sid[:42] + self.generate_key()[42:]
+            session['next_sid'] = next_sid
+            from odoo.http import SESSION_DELETION_TIMER
+            session['deletion_time'] = time.time() + SESSION_DELETION_TIMER
+            self.save(session)
+            session['gc_previous_sessions'] = True
+            session.sid = next_sid
+            del session['deletion_time']
+            del session['next_sid']
+        else:
+            self.delete(session)
+            session.sid = self.generate_key()
         if session.uid and env:
             from odoo.service import security
             session.session_token = security.compute_session_token(session, env)
         session.should_rotate = False
+        session['create_time'] = time.time()
         self.save(session)
 
     def vacuum(self, max_lifetime=None):
@@ -196,9 +223,9 @@ def patch_session_store():
     was already cached, a class-level patch alone would be shadowed.
     """
     from odoo.http import Application, Session, root
-    from odoo.tools.func import lazy_property
+    from functools import cached_property
 
-    @lazy_property
+    @cached_property
     def _get_store(self):
         store = RedisSessionStore(Session, renew_missing=True)
         _logger.info(
@@ -207,6 +234,7 @@ def patch_session_store():
         )
         return store
 
+    _get_store.__set_name__(Application, "session_store")
     Application.session_store = _get_store
     # Clear any already-cached instance attribute so the new descriptor fires
     if root is not None:
