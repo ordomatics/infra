@@ -34,12 +34,12 @@ class RuntimeControl(http.Controller):
         """Where the platform may alert about the balance."""
         admin = request.env.ref('base.user_admin', raise_if_not_found=False)
         partner = admin.sudo().partner_id if admin else None
-        return partner and (partner.mobile or partner.phone) or False
+        return partner and partner.phone or False
 
     def _central(self, path, host):
         return request.env['runtime_control.platform'].sudo()._post(path, host, self._admin_phone())
 
-    @http.route('/runtime_control/status', type='json', auth='user')
+    @http.route('/runtime_control/status', type='jsonrpc', auth='user')
     def status(self):
         if not self._allowed():
             raise AccessDenied()

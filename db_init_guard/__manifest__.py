@@ -1,6 +1,6 @@
 {
     "name": "Database Init Guard",
-    "version": "1.3.0",
+    "version": "19.0.1.3.0",
     "category": "Technical",
     "summary": "Keeps a database out of routing and cron while it is being initialised",
     "description": """

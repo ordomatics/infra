@@ -1,6 +1,6 @@
 {
     "name": "Runtime Control",
-    "version": "1.4.0",
+    "version": "19.0.1.4.0",
     "category": "Technical",
     "summary": "Control this Odoo deployment's runtime",
     "description": """
