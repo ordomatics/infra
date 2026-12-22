@@ -7,11 +7,13 @@ and serves no faster than one such trip at a time.
 Here a request waits for a connection, and the trips happen outside the lock.
 """
 import hashlib
+import functools
 import inspect
 import logging
 import os
 import threading
 import time
+import warnings
 
 import psycopg2
 from psycopg2.pool import PoolError
@@ -23,7 +25,7 @@ WAIT = float(os.environ.get("ODOO_DB_POOL_WAIT", "10"))
 SLOW = 1.0
 
 # The Odoo code these replace. Anything else is left as Odoo wrote it.
-KNOWN = frozenset({"d5437aa4a527ae9a"})
+KNOWN = frozenset({"b2dd596ac21fbb7f"})
 
 
 def _available(pool):
@@ -31,7 +33,10 @@ def _available(pool):
 
 
 def _drop(pool, cnx):
-    pool._connections[:] = [entry for entry in pool._connections if entry[0] is not cnx]
+    if cnx in pool._used_connections:
+        pool._used_connections.discard(cnx)
+    if cnx in pool._free_connections:
+        pool._free_connections.remove(cnx)
     if not cnx.closed:
         cnx.close()
 
@@ -42,34 +47,36 @@ def _reserve(pool, connection_info):
     from odoo.sql_db import MAX_IDLE_TIMEOUT
 
     now = time.time()
-    for entry in list(pool._connections):
-        cnx, used, last_used = entry
-        if not used and not cnx.closed and now - last_used > MAX_IDLE_TIMEOUT:
+    check_all = pool._check_free_at < now
+    if check_all:
+        pool._check_free_at = now + MAX_IDLE_TIMEOUT / 10
+    close_used_before = now - MAX_IDLE_TIMEOUT
+    selected = None
+    for cnx in reversed(pool._free_connections[:]):
+        if check_all and not cnx.closed and cnx._pool_last_used < close_used_before:
             cnx.close()
         if cnx.closed:
             _drop(pool, cnx)
-        elif getattr(cnx, "leaked", False):
-            delattr(cnx, "leaked")
-            entry[1] = False
-            _logger.info("%r: Free leaked connection to %r", pool, cnx.dsn)
-
-    for entry in pool._connections:
-        if not entry[1] and pool._dsn_equals(entry[0].dsn, connection_info):
-            entry[1] = True
-            return entry[0]
+        elif selected is None and pool._dsn_equals(cnx.dsn, connection_info):
+            pool._free_connections.remove(cnx)
+            pool._used_connections.add(cnx)
+            if not check_all:
+                return cnx
+            selected = cnx
+    if selected is not None:
+        return selected
 
     opening = pool.__dict__.setdefault("_opening", 0)
-    if len(pool._connections) + opening >= pool._maxconn:
-        idle = next((cnx for cnx, used, _last in pool._connections if not used), None)
-        if idle is None:
+    if len(pool._free_connections) + len(pool._used_connections) + opening >= pool._maxconn:
+        if not pool._free_connections:
             return None
-        _drop(pool, idle)
+        _drop(pool, pool._free_connections[0])
     pool._opening = opening + 1
     return True
 
 
 def borrow(pool, connection_info):
-    from odoo.sql_db import PsycoConnection
+    from odoo.sql_db import MIN_PG_VERSION, PsycoConnection
 
     available = _available(pool)
     started = time.monotonic()
@@ -90,7 +97,13 @@ def borrow(pool, connection_info):
 
         if reserved is not True:
             try:
-                reserved.reset()
+                try:
+                    reserved.reset()
+                except (psycopg2.OperationalError, psycopg2.InterfaceError):
+                    with available:
+                        _drop(pool, reserved)
+                        available.notify()
+                    continue
                 return reserved
             except (psycopg2.OperationalError, psycopg2.InterfaceError):
                 with available:
@@ -101,6 +114,7 @@ def borrow(pool, connection_info):
         cnx = None
         try:
             cnx = psycopg2.connect(connection_factory=PsycoConnection, **connection_info)
+            cnx.give_back = functools.partial(pool.give_back, cnx)
         except psycopg2.Error:
             _logger.info("Connection to the database failed")
             raise
@@ -110,7 +124,9 @@ def borrow(pool, connection_info):
                 if cnx is None:
                     available.notify()
                 else:
-                    pool._connections.append([cnx, True, 0])
+                    pool._used_connections.add(cnx)
+        if cnx.server_version < MIN_PG_VERSION * 10000:
+            warnings.warn(f"Postgres version is {cnx.server_version}, lower than minimum required {MIN_PG_VERSION * 10000}")
         return cnx
 
 

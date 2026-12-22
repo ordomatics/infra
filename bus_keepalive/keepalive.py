@@ -65,26 +65,44 @@ def listen_connection():
 
 def patch_bus_keepalive():
     """Called via post_load hook at server startup."""
-    from odoo.addons.bus.models.bus import ImDispatch, hashable, TIMEOUT, stop_event
+    from collections import defaultdict
+    from odoo.addons.bus.bus_dispatcher import BusDispatcher, POLL_TIMEOUT, stop_event
+    from odoo.addons.bus.models.bus import config
+    from odoo.addons.bus.bus_dispatcher import tuplify
+    from odoo.addons.bus.tools import orjson
 
-    def loop_with_keepalive(self):
-        """Dispatch postgres notifications with TCP keepalives enabled."""
-        _logger.info("Bus.loop listen imbus on db postgres (with TCP keepalive)")
-        with closing(listen_connection()) as conn, selectors.DefaultSelector() as sel:
-            conn.cursor().execute("listen imbus")
+    def listener_loop_with_keepalive(self):
+        db_system = config["db_system"]
+        _logger.info("Bus listener on %s (with TCP keepalive)", db_system)
+        with odoo.sql_db.db_connect(db_system).cursor() as cr, selectors.DefaultSelector() as sel:
+            cr.execute("listen imbus")
+            cr.commit()
+            conn = cr._cnx
             _set_tcp_keepalive(conn)
             sel.register(conn, selectors.EVENT_READ)
             while not stop_event.is_set():
-                if sel.select(TIMEOUT):
-                    conn.poll()
-                    channels = []
-                    while conn.notifies:
-                        channels.extend(json.loads(conn.notifies.pop().payload))
-                    websockets = set()
-                    for channel in channels:
-                        websockets.update(self._channels_to_ws.get(hashable(channel), []))
-                    for websocket in websockets:
-                        websocket.trigger_notification_dispatching()
+                if not sel.select(POLL_TIMEOUT):
+                    continue
+                conn.poll()
+                by_db = defaultdict(list)
+                while conn.notifies:
+                    try:
+                        for channel in orjson.loads(conn.notifies.pop().payload):
+                            channel = tuplify(channel)
+                            hash(channel)
+                            by_db[channel[0]].append(channel)
+                    except (ValueError, LookupError, TypeError):
+                        _logger.warning("Bus listener ignored malformed imbus payload")
+                for dbname, channels in by_db.items():
+                    with self._lock_for_db(dbname):
+                        for channel in channels:
+                            topic = self._topic_by_channel.get(channel)
+                            if topic is None:
+                                continue
+                            if topic._state.name == "IDLE":
+                                self._queue_topic(topic)
+                            elif topic._state.name == "IN_FLIGHT":
+                                topic._state = type(topic._state).DIRTY
 
-    ImDispatch.loop = loop_with_keepalive
-    _logger.info("bus_keepalive: patched ImDispatch.loop with TCP keepalives")
+    BusDispatcher._listener_loop = listener_loop_with_keepalive
+    _logger.info("bus_keepalive: patched BusDispatcher._listener_loop with TCP keepalives")

@@ -4,13 +4,13 @@
             <section class="o_runtime_page container">
                 <header class="o_runtime_head">
                     <div class="min-w-0">
-                        <h1 class="text-break" t-esc="host"/>
+                        <h1 class="text-break" t-out="host"/>
                         <p>The servers running this site</p>
                     </div>
                     <span class="o_runtime_badge">Awake</span>
                 </header>
 
-                <div t-if="error" class="alert alert-danger" role="alert" t-esc="error"/>
+                <div t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
 
                 <div t-if="configured" class="o_runtime_grid">
                     <div class="o_runtime_main">
@@ -19,7 +19,7 @@
                                 <span class="o_runtime_label">Time left</span>
                                 <div t-if="clock" class="o_runtime_time">
                                     <t t-foreach="clock['parts']" t-as="part">
-                                        <span class="o_runtime_number" t-esc="part[0]"/><span class="o_runtime_unit" t-esc="part[1]"/>
+                                        <span class="o_runtime_number" t-out="part[0]"/><span class="o_runtime_unit" t-out="part[1]"/>
                                     </t>
                                 </div>
                                 <div t-elif="status_known and not metered" class="o_runtime_time">
@@ -37,10 +37,10 @@
                             </p>
                             <dl t-if="clock" class="o_runtime_stats">
                                 <div><dt>Per hour awake</dt>
-                                    <dd><t t-if="hourly_rate"><t t-esc="'{:,.0f}'.format(hourly_rate).replace(',', ' ')"/> FCFA</t><t t-else="">—</t></dd></div>
-                                <div><dt>Falls asleep around</dt><dd t-esc="asleep_at or '—'"/></div>
+                                    <dd><t t-if="hourly_rate"><t t-out="'{:,.0f}'.format(hourly_rate).replace(',', ' ')"/> FCFA</t><t t-else="">—</t></dd></div>
+                                <div><dt>Falls asleep around</dt><dd t-out="asleep_at or '—'"/></div>
                                 <div><dt>Time worth</dt>
-                                    <dd><t t-if="worth"><t t-esc="'{:,.0f}'.format(worth).replace(',', ' ')"/> FCFA</t><t t-else="">—</t></dd></div>
+                                    <dd><t t-if="worth"><t t-out="'{:,.0f}'.format(worth).replace(',', ' ')"/> FCFA</t><t t-else="">—</t></dd></div>
                             </dl>
                             <p t-elif="status_known and not metered" class="o_runtime_warning_text text-muted">
                                 This site is not charged by the hour: it stays awake.</p>
@@ -57,9 +57,9 @@
                                 <li t-foreach="credits" t-as="credit"
                                     t-attf-class="o_runtime_credit o_runtime_credit_#{credit['kind']} #{'' if credit['live'] else 'o_runtime_credit_soon'}">
                                     <i t-attf-class="fa #{credit['icon']} o_runtime_credit_icon" role="img" aria-hidden="true"/>
-                                    <span class="o_runtime_credit_name" t-esc="credit['label']"/>
+                                    <span class="o_runtime_credit_name" t-out="credit['label']"/>
                                     <t t-if="credit['live']">
-                                        <span class="o_runtime_credit_amount"><t t-esc="'{:,.0f}'.format(max(0, credit['balance'])).replace(',', ' ')"/> FCFA</span>
+                                        <span class="o_runtime_credit_amount"><t t-out="'{:,.0f}'.format(max(0, credit['balance'])).replace(',', ' ')"/> FCFA</span>
                                         <a t-if="credit['topup_url']" class="btn btn-sm btn-outline-primary" t-att-href="credit['topup_url']">Top up</a>
                                     </t>
                                     <span t-elif="credit['unknown']" class="o_runtime_credit_amount text-muted">—</span>
@@ -72,7 +72,7 @@
                     <aside class="o_runtime_panel o_runtime_side">
                         <div>
                             <h2>This site</h2>
-                            <a class="o_runtime_address text-break" t-att-href="site_url" t-esc="host"/>
+                            <a class="o_runtime_address text-break" t-att-href="site_url" t-out="host"/>
                             <a class="btn btn-outline-primary w-100 mt-3" t-att-href="back_url">
                                 <i class="fa fa-arrow-left me-1"/> Back to Odoo
                             </a>
@@ -102,7 +102,7 @@
         <t t-call="web.frontend_layout">
             <div class="container py-5 text-center" style="max-width: 42rem;">
                 <h1>Going to sleep</h1>
-                <p class="text-muted">The servers for <strong t-esc="host"/> are shutting down.</p>
+                <p class="text-muted">The servers for <strong t-out="host"/> are shutting down.</p>
                 <p>This page opens the site again once it is asleep.</p>
                 <!-- Not a reload: this page answers a form, and reloading it sends the form again. -->
                 <script>

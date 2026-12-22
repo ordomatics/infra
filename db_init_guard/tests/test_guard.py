@@ -3,8 +3,8 @@ from contextlib import closing
 from unittest.mock import patch
 
 import odoo
-from odoo import http
-from odoo.service import db as service_db
+from odoo.http import router
+from odoo.modules import db as modules_db
 from odoo.tests.common import BaseCase, tagged
 
 from .. import guard
@@ -19,7 +19,7 @@ class TestDbInitGuard(BaseCase):
         super().setUpClass()
         # The test server does not load server-wide post_load hooks for
         # modules missing from its config.
-        if service_db.list_dbs.__name__ != 'guarded_list_dbs':
+        if modules_db.list_dbs.__name__ != 'guarded_list_dbs':
             guard.patch_database_listing()
         cls.name = 'guardtest_%s' % uuid.uuid4().hex[:8]
         cls._sql('CREATE DATABASE "%s"' % cls.name)
@@ -64,49 +64,49 @@ class TestDbInitGuard(BaseCase):
         guard._initialised.pop(self.name, None)
 
     def test_an_empty_database_is_hidden_until_it_has_a_schema(self):
-        self.assertNotIn(self.name, service_db.list_dbs(True))
+        self.assertNotIn(self.name, modules_db.list_dbs(force=True))
 
         self._initialise()
 
-        self.assertIn(self.name, service_db.list_dbs(True))
+        self.assertIn(self.name, modules_db.list_dbs(force=True))
 
     def test_a_marked_database_is_neither_listed_nor_routed(self):
         self._mark("'%s'" % guard.MARKER)
 
-        self.assertNotIn(self.name, service_db.list_dbs(True))
-        self.assertEqual(http.db_filter([self.name], host=self._host()), [])
+        self.assertNotIn(self.name, modules_db.list_dbs(force=True))
+        self.assertEqual(router.db_filter([self.name], host=self._host()), [])
 
     def test_clearing_the_mark_brings_it_back(self):
         self._initialise()
         self._mark("'%s'" % guard.MARKER)
         self._mark('NULL')
 
-        self.assertIn(self.name, service_db.list_dbs(True))
-        self.assertEqual(http.db_filter([self.name], host=self._host()), [self.name])
+        self.assertIn(self.name, modules_db.list_dbs(force=True))
+        self.assertEqual(router.db_filter([self.name], host=self._host()), [self.name])
 
     def test_a_database_being_upgraded_is_hidden_too(self):
         self._initialise()
         self._mark("'odoo:upgrading'")
 
-        self.assertNotIn(self.name, service_db.list_dbs(True))
+        self.assertNotIn(self.name, modules_db.list_dbs(force=True))
 
     def test_a_sync_mark_does_not_hide_it(self):
         # Out of sync or failed stays served: its errors are the owner's call.
         self._initialise()
         for mark in ("'odoo:synced:prod-abc'", "'odoo:upgrade-failed:prod-abc'"):
             self._mark(mark)
-            self.assertIn(self.name, service_db.list_dbs(True))
+            self.assertIn(self.name, modules_db.list_dbs(force=True))
 
     def test_another_comment_does_not_hide_it(self):
         self._initialise()
         self._mark("'our demo'")
 
-        self.assertIn(self.name, service_db.list_dbs(True))
+        self.assertIn(self.name, modules_db.list_dbs(force=True))
 
     def test_the_list_is_read_once_for_many_requests(self):
         reads = []
 
-        def read(_force):
+        def read(*, force=False):
             reads.append(1)
             return ['a', 'b']
 
@@ -115,13 +115,13 @@ class TestDbInitGuard(BaseCase):
         self.assertEqual(len(reads), 1)
 
     def test_a_failed_read_is_not_remembered(self):
-        self.assertEqual(guard.listed_dbs(lambda force: []), [])
-        self.assertEqual(guard.listed_dbs(lambda force: ['a']), ['a'])
+        self.assertEqual(guard.listed_dbs(lambda *, force=False: []), [])
+        self.assertEqual(guard.listed_dbs(lambda *, force=False: ['a']), ['a'])
 
     def test_a_failing_read_is_tried_again(self):
-        def fail(_force):
+        def fail(*, force=False):
             raise ValueError('down')
 
         with self.assertRaises(ValueError):
             guard.listed_dbs(fail)
-        self.assertEqual(guard.listed_dbs(lambda force: ['a']), ['a'])
+        self.assertEqual(guard.listed_dbs(lambda *, force=False: ['a']), ['a'])

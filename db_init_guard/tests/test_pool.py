@@ -35,6 +35,14 @@ class TestConnectionPool(BaseCase):
 
         self.assertIs(self.pool.borrow(self.info), first)
 
+    def test_a_borrowed_connection_can_return_itself_to_the_pool(self):
+        cnx = self.pool.borrow(self.info)
+
+        cnx.give_back()
+
+        self.assertIn(cnx, self.pool._free_connections)
+        self.assertNotIn(cnx, self.pool._used_connections)
+
     def test_it_waits_only_so_long(self):
         self.pool.borrow(self.info)
         self.pool.borrow(self.info)
@@ -106,7 +114,7 @@ class TestConnectionPool(BaseCase):
             thread.join()
 
         self.assertEqual(peak[0], 2)
-        self.assertLessEqual(len(self.pool._connections), 2)
+        self.assertLessEqual(len(self.pool._free_connections) + len(self.pool._used_connections), 2)
 
     def test_a_pool_we_do_not_know_is_left_as_odoo_wrote_it(self):
         ConnectionPool.borrow = own = lambda self, info: None

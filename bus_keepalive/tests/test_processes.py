@@ -1,6 +1,5 @@
 from unittest.mock import patch
 
-from odoo.service import server
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import config
 
@@ -27,11 +26,10 @@ class TestProcesses(TransactionCase):
         self.assertEqual(self._listens_on({"ODOO_BUS_DB_HOST": ""})["host"], "pooled")
 
     def _spawns(self, value):
-        original = server.PreforkServer.long_polling_spawn
-        with patch.object(server.PreforkServer, "long_polling_spawn", original), \
+        with patch.dict(config.options, {"gevent_workers": 2}), \
                 patch.dict("os.environ", {"ODOO_WEBSOCKET_PROCESS": value}):
             skip_websocket_process()
-            return server.PreforkServer.long_polling_spawn is original
+            return config["gevent_workers"] != 0
 
     def test_the_websocket_process_is_skipped_only_on_zero(self):
         self.assertFalse(self._spawns("0"))
