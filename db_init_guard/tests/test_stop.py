@@ -50,7 +50,7 @@ class TestSafeStop(BaseCase):
             self._thread(10, type='websocket'), self._thread(10)), 0.3)
 
     def test_a_reload_does_not_wait(self):
-        with patch.object(server, 'server_phoenix', True):
+        with patch('odoo.phoenix', True, create=True):
             self.assertLess(self._waited(self._thread(10, type='http')), 0.3)
 
     def test_only_where_asked_for(self):

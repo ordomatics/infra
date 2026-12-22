@@ -23,7 +23,7 @@ WAIT = float(os.environ.get("ODOO_DB_POOL_WAIT", "10"))
 SLOW = 1.0
 
 # The Odoo code these replace. Anything else is left as Odoo wrote it.
-KNOWN = frozenset({"d5437aa4a527ae9a"})
+KNOWN = frozenset({"311580e341b86d15"})
 
 
 def _available(pool):

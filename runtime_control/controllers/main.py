@@ -4,7 +4,7 @@ import os
 import urllib.parse
 
 
-from odoo import http
+from odoo import _, http
 from odoo.exceptions import AccessDenied
 from odoo.http import request
 from odoo.tools.misc import format_datetime
@@ -89,11 +89,11 @@ class RuntimeControl(http.Controller):
         host = _host()
         if not os.environ.get('RUNTIME_CONTROL_TOKEN', '').strip():
             return request.render('runtime_control.page', self._page_values(
-                host, request.env._('Runtime control is not configured for this deployment.')))
+                host, _('Runtime control is not configured for this deployment.')))
         payload = self._central('/runtime/sleep', host)
         if not payload or not payload.get('ok'):
             return request.render('runtime_control.page', self._page_values(
-                host, (payload or {}).get('error') or request.env._('The servers could not be put to sleep.')))
+                host, (payload or {}).get('error') or _('The servers could not be put to sleep.')))
         return request.render('runtime_control.sleeping', {'host': host})
 
 
@@ -102,7 +102,6 @@ CREDIT_KINDS = (('ai', 'fa-magic'), ('whatsapp', 'fa-whatsapp'), ('telephony', '
 
 
 def _credits(sent):
-    _ = request.env._
     labels = {'ai': _('AI'), 'whatsapp': _('WhatsApp'), 'telephony': _('Telephony'), 'sms': _('SMS')}
     rows = []
     for kind, icon in CREDIT_KINDS:
@@ -126,6 +125,5 @@ def _clock(seconds):
     while len(parts) > 1 and not parts[0][0]:
         parts.pop(0)
     tone = next((tone for limit, tone in CLOCK_TONES if seconds < limit), 'success')
-    _ = request.env._
     parts = [(value, {'d': _('d'), 'h': _('h'), 'min': _('min')}[unit]) for value, unit in parts]
     return {'seconds': seconds, 'parts': parts, 'tone': tone}
