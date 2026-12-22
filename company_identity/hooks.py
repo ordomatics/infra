@@ -24,24 +24,18 @@ def run_bootstrap(env):
     if vals:
         company.write(vals)
         _logger.info("company_identity: set main company %s", sorted(vals))
-    _secure_admin(env, email)
+    _secure_admin(env)
 
 
-def _secure_admin(env, email):
-    """No database stays on Odoo's stock admin/admin: its admin gets a random
-    password, and the deploy's email as login so it can reset it."""
+def _secure_admin(env):
+    """A business space's admin signs in with its owner's email and gets its
+    password by mail, so the stock one must not outlive that. A developer
+    project's admin/admin is its owner's to change, from inside Odoo."""
     admin = env.ref("base.user_admin", raise_if_not_found=False)
-    if not admin:
+    if not admin or "@" not in (admin.login or ""):
         return
     env.cr.execute("SELECT COALESCE(password, '') FROM res_users WHERE id = %s", [admin.id])
     stored = env.cr.fetchone()[0]
     if stored and admin._crypt_context().verify("admin", stored):
         admin.sudo().write({"password": secrets.token_urlsafe(32)})
-        _logger.warning("company_identity: replaced the default admin password")
-    if email and admin.login == "admin" and not env["res.users"].sudo().search_count(
-        [("login", "=", email)]
-    ):
-        admin.sudo().write({"login": email})
-        if not admin.partner_id.email:
-            admin.partner_id.sudo().write({"email": email})
-        _logger.info("company_identity: admin signs in with the deploy's email")
+        _logger.warning("company_identity: replaced the stock password of user %s", admin.id)
