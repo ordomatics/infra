@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
     <t t-name="runtime_control.Systray">
-        <button t-if="state.allowed" type="button" class="o_nav_entry btn btn-link o_runtime_clock"
-                t-att-class="urgency ? 'o_runtime_' + urgency : ''"
-                t-att-title="title" t-att-aria-label="title"
-                t-on-click="openRuntime">
-            <i class="fa fa-power-off" role="img" aria-hidden="true"/>
-            <span class="ms-1" t-out="balanceLabel"/>
+        <button t-if="this.state.allowed" type="button" class="o_nav_entry btn btn-link o_runtime_clock"
+                t-att-class="this.urgency ? 'o_runtime_' + this.urgency : ''"
+                t-att-title="this.title" t-att-aria-label="this.title"
+                t-on-click="this.openRuntime">
+            <i class="oi" data-icon="power_settings_new" role="img" aria-hidden="true"/>
+            <span class="ms-1" t-out="this.balanceLabel"/>
         </button>
     </t>
 </templates>

@@ -98,7 +98,7 @@ class RuntimeControl(http.Controller):
 
 
 # Paid apart from the time awake. The platform sends those that exist; the others are shown to come.
-CREDIT_KINDS = (('ai', 'fa-magic'), ('whatsapp', 'fa-whatsapp'), ('telephony', 'fa-phone'), ('sms', 'fa-commenting-o'))
+CREDIT_KINDS = (('ai', 'smart_toy'), ('whatsapp', 'oi_whatsapp'), ('telephony', 'phone'), ('sms', 'chat_bubble'))
 
 
 def _credits(sent):

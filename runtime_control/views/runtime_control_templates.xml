@@ -29,7 +29,7 @@
                                     <a href="/runtime_control">refresh</a>.</p>
                             </div>
                             <a t-if="metered or not status_known" class="btn btn-primary o_runtime_add" t-att-href="recharge_url">
-                                <i class="fa fa-plus me-1"/> Add hours
+                                <i class="oi me-1" data-icon="add"/> Add hours
                             </a>
                             <p t-if="clock and clock['tone'] != 'success'" class="o_runtime_warning_text">
                                 <t t-if="clock['tone'] == 'danger'">It falls asleep in a few minutes: add hours to keep it awake.</t>
@@ -56,7 +56,7 @@
                             <ul class="o_runtime_credit_list">
                                 <li t-foreach="credits" t-as="credit"
                                     t-attf-class="o_runtime_credit o_runtime_credit_#{credit['kind']} #{'' if credit['live'] else 'o_runtime_credit_soon'}">
-                                    <i t-attf-class="fa #{credit['icon']} o_runtime_credit_icon" role="img" aria-hidden="true"/>
+                                    <i class="oi o_runtime_credit_icon" t-att-data-icon="credit['icon']" role="img" aria-hidden="true"/>
                                     <span class="o_runtime_credit_name" t-out="credit['label']"/>
                                     <t t-if="credit['live']">
                                         <span class="o_runtime_credit_amount"><t t-out="'{:,.0f}'.format(max(0, credit['balance'])).replace(',', ' ')"/> FCFA</span>
@@ -74,7 +74,7 @@
                             <h2>This site</h2>
                             <a class="o_runtime_address text-break" t-att-href="site_url" t-out="host"/>
                             <a class="btn btn-outline-primary w-100 mt-3" t-att-href="back_url">
-                                <i class="fa fa-arrow-left me-1"/> Back to Odoo
+                                <i class="oi me-1" data-icon="arrow_back"/> Back to Odoo
                             </a>
                         </div>
                         <div class="o_runtime_sleep">
@@ -86,7 +86,7 @@
                                   onsubmit="return confirm(this.getAttribute('aria-label'))">
                                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                 <button class="btn btn-outline-secondary w-100" type="submit">
-                                    <i class="fa fa-moon-o me-1"/> Sleep now
+                                    <i class="oi me-1" data-icon="dark_mode"/> Sleep now
                                 </button>
                             </form>
                         </div>
