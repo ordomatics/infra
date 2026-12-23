@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, onWillStart, onWillUnmount, useState } from "@odoo/owl";
+import { Component, onWillStart, onWillUnmount, proxy } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { rpc } from "@web/core/network/rpc";
 import { user } from "@web/core/user";
@@ -13,11 +13,10 @@ const LEVELS = [
 ];
 
 class RuntimeControlSystray extends Component {
-    static props = [];
     static template = "runtime_control.Systray";
 
     setup() {
-        this.state = useState({ allowed: false, remainingSeconds: null });
+        this.state = proxy({ allowed: false, remainingSeconds: null });
         this.refreshTimer = null;
         onWillStart(async () => {
             this.state.allowed = await user.hasGroup("runtime_control.group_runtime_control");
