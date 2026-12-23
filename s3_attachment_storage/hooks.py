@@ -8,10 +8,8 @@ _logger = logging.getLogger(__name__)
 def run_bootstrap(env):
     """Create/update the fs.storage record that routes attachments to S3.
 
-    Every field server_environment registers via _server_env_fields is
-    actually a computed field backed by a shadow x_<field>_env_default
-    field — writing only the plain field name doesn't reliably persist for
-    all of them, so both are set here.
+    fs_storage dropped server_environment in 20.0, so the plain fields are
+    stored as is (no x_<field>_env_default shadows to set).
     """
     if env.get("fs.storage") is None:
         return
@@ -40,19 +38,12 @@ def run_bootstrap(env):
         "name": "DigitalOcean Spaces",
         "code": "s3",
         "protocol": "s3",
-        "x_protocol_env_default": "s3",
         "directory_path": bucket,
-        "x_directory_path_env_default": bucket,
         "optimizes_directory_path": True,
-        "x_optimizes_directory_path_env_default": True,
         "eval_options_from_env": True,
-        "x_eval_options_from_env_env_default": True,
         "options": options_json,
-        "x_options_env_default": options_json,
         "use_as_default_for_attachments": True,
-        "x_use_as_default_for_attachments_env_default": True,
         "force_db_for_default_attachment_rules": force_db_rules_json,
-        "x_force_db_for_default_attachment_rules_env_default": force_db_rules_json,
     }
 
     storage = env["fs.storage"].sudo().search([("code", "=", "s3")], limit=1)
