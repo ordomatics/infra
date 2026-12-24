@@ -3,7 +3,7 @@ import logging
 
 import requests
 
-from odoo import models
+from odoo import api, models
 
 _logger = logging.getLogger(__name__)
 
@@ -20,6 +20,8 @@ class RelaySession:
     any server, and this hands it to the platform, which sends it from its own
     address with the writer as Reply-To. No mail credentials sit in this database."""
 
+    # No __dict__: nothing that serialises the session (an RPC answer, a log) carries the token.
+    __slots__ = ("url", "token")
     from_filter = False
     smtp_from = None
     mail_server_name = "Ordomatics"
@@ -58,6 +60,8 @@ class IrMailServer(models.Model):
             return None
         return RelaySession(url, token)
 
+    # It hands back a session holding the space's token: never over RPC.
+    @api.private
     def connect(self, host=None, port=None, user=None, password=None, encryption=None,
                 smtp_from=None, ssl_certificate=None, ssl_private_key=None, smtp_debug=False,
                 mail_server_id=None, allow_archived=False):

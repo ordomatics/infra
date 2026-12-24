@@ -3,6 +3,8 @@ import email
 from email.message import EmailMessage
 from unittest.mock import MagicMock, patch
 
+from odoo.exceptions import AccessError
+from odoo.service.model import get_public_method
 from odoo.tests.common import TransactionCase, tagged
 
 from ..models.ir_mail_server import RelayError, RelaySession
@@ -55,3 +57,8 @@ class TestRelay(TransactionCase):
         session = self.env["ir.mail_server"]._ordomatics_relay()
         with patch(POST, return_value=refused), self.assertRaisesRegex(RelayError, "no email credits"):
             session.send_message(self._message(), "admin@acme.sn", ["client@example.com"])
+
+    def test_its_session_and_token_never_leave_over_rpc(self):
+        with self.assertRaises(AccessError):
+            get_public_method(self.env["ir.mail_server"], "connect")
+        self.assertFalse(hasattr(self.env["ir.mail_server"]._ordomatics_relay(), "__dict__"))
