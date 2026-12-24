@@ -98,12 +98,12 @@ class RuntimeControl(http.Controller):
 
 
 # Paid apart from the time awake. The platform sends those that exist; the others are shown to come.
-CREDIT_KINDS = (('ai', 'fa-magic'), ('whatsapp', 'fa-whatsapp'), ('telephony', 'fa-phone'), ('sms', 'fa-commenting-o'))
+CREDIT_KINDS = (('ai', 'fa-magic'), ('email', 'fa-envelope-o'), ('whatsapp', 'fa-whatsapp'), ('telephony', 'fa-phone'), ('sms', 'fa-commenting-o'))
 
 
 def _credits(sent):
     _ = request.env._
-    labels = {'ai': _('AI'), 'whatsapp': _('WhatsApp'), 'telephony': _('Telephony'), 'sms': _('SMS')}
+    labels = {'ai': _('AI'), 'email': _('Email'), 'whatsapp': _('WhatsApp'), 'telephony': _('Telephony'), 'sms': _('SMS')}
     rows = []
     for kind, icon in CREDIT_KINDS:
         credit = (sent or {}).get(kind) or {}
