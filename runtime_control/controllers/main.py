@@ -79,6 +79,7 @@ class RuntimeControl(http.Controller):
             # The platform checks who owns it and asks for the name typed out.
             'delete_url': '%s/runtime/delete?%s' % (request.env['runtime_control.platform']._base(), query),
             'credits': _credits(status.get('credits') if status.get('ok') else None),
+            'wallet': _wallet(status.get('credits') if status.get('ok') else None),
         }
 
     @http.route('/runtime_control/sleep', type='http', auth='user', methods=['POST'],
@@ -111,6 +112,15 @@ def _credits(sent):
                      'live': 'balance' in credit, 'balance': credit.get('balance'),
                      'topup_url': credit.get('topup_url'), 'unknown': sent is None})
     return rows
+
+
+def _wallet(sent):
+    """The company balance the credits draw from when they run out: shown only where it exists,
+    and as unknown while the platform cannot be read."""
+    if sent is None:
+        return {'unknown': True}
+    wallet = sent.get('wallet')
+    return wallet and {'unknown': False, 'balance': wallet.get('balance') or 0, 'topup_url': wallet.get('topup_url')}
 
 
 # The navbar clock's thresholds (runtime_control.js), so both read alike.

@@ -69,6 +69,21 @@
                         </div>
                     </div>
 
+                    <div class="o_runtime_left">
+                    <div t-if="wallet" class="o_runtime_panel o_runtime_wallet">
+                        <div class="o_runtime_wallet_head">
+                            <i class="fa fa-briefcase o_runtime_credit_icon" role="img" aria-hidden="true"/>
+                            <h2>Wallet</h2>
+                        </div>
+                        <div class="o_runtime_wallet_amount">
+                            <t t-if="wallet['unknown']">—</t>
+                            <t t-else=""><t t-esc="'{:,.0f}'.format(max(0, wallet['balance'])).replace(',', ' ')"/> <span>FCFA</span></t>
+                        </div>
+                        <p class="o_runtime_hint">Your company's balance: the credits draw from it when they run out.</p>
+                        <a t-if="wallet.get('topup_url')" class="btn btn-outline-primary w-100" t-att-href="wallet['topup_url']">
+                            <i class="fa fa-plus me-1"/> Top up
+                        </a>
+                    </div>
                     <aside class="o_runtime_panel o_runtime_side">
                         <div>
                             <h2>This site</h2>
@@ -92,6 +107,7 @@
                         </div>
                         <a class="o_runtime_delete" t-att-href="delete_url">Delete this site…</a>
                     </aside>
+                    </div>
                 </div>
                 <div t-else="" class="o_runtime_panel text-muted">Runtime control is not available for this deployment.</div>
             </section>
