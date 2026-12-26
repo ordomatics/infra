@@ -111,6 +111,15 @@
                 </div>
                 <div t-else="" class="o_runtime_panel text-muted">Runtime control is not available for this deployment.</div>
             </section>
+            <!-- Once the site sleeps, its address answers 503 everywhere: reload onto the asleep page
+                 rather than offer hours on a page that no longer describes it. -->
+            <script>
+                setInterval(function () {
+                    fetch("/web/health", {cache: "no-store"}).then(function (r) {
+                        if (r.status === 503) { window.location.reload(); }
+                    }).catch(function () {});
+                }, 30000);
+            </script>
         </t>
     </template>
 
