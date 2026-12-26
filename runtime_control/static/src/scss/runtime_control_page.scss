@@ -47,11 +47,36 @@
     grid-column: 1 / -1; margin: 0; padding-top: 12px; border-top: 1px solid var(--rc-tint-line);
     font-size: 13px; color: var(--rc-muted);
 }
+// The left column: the wallet above the site's own card.
+.o_runtime_left { order: -1; display: grid; gap: 16px; min-width: 0; }
+// Money the credits draw from: the green of the Awake badge, its own card beside the site's.
+.o_runtime_wallet {
+    --rc-wallet: #14693d;
+    --rc-wallet-line: #bfe3cd;
+    padding: 24px;
+    background: #eef8f1;
+    border-color: var(--rc-wallet-line);
+    .o_runtime_wallet_head {
+        display: flex; align-items: center; gap: 10px;
+        h2 { margin: 0; color: var(--rc-wallet); }
+        .o_runtime_credit_icon { color: var(--rc-wallet); }
+    }
+    .o_runtime_wallet_amount {
+        margin: 12px 0 8px; line-height: 1.1; color: var(--rc-wallet);
+        font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums;
+        span { font-size: 15px; font-weight: 600; opacity: 0.7; }
+    }
+    .o_runtime_hint { margin-bottom: 14px; padding-top: 12px; border-top: 1px solid var(--rc-wallet-line); line-height: 1.5; }
+    .btn-outline-primary {
+        --bs-btn-color: var(--rc-wallet); --bs-btn-border-color: var(--rc-wallet);
+        --bs-btn-hover-bg: var(--rc-wallet); --bs-btn-hover-border-color: var(--rc-wallet); --bs-btn-hover-color: #fff;
+        --bs-btn-active-bg: var(--rc-wallet); --bs-btn-active-border-color: var(--rc-wallet);
+    }
+}
 .o_runtime_side {
     // The site's own colour, very light: it reads as the site's card on any theme.
     --rc-side: var(--bs-primary, #714b67);
     --rc-line: color-mix(in srgb, var(--rc-side) 28%, white);
-    order: -1;
     display: flex; flex-direction: column;
     padding: 24px;
     background: color-mix(in srgb, var(--rc-side) 12%, white);
@@ -72,7 +97,7 @@
     .o_runtime_head h1 { font-size: 18px; word-break: normal; overflow-wrap: normal; }
     .o_runtime_head { flex-direction: column-reverse; gap: 6px; }
     .o_runtime_grid, .o_runtime_balance { grid-template-columns: minmax(0, 1fr); }
-    .o_runtime_side { order: 0; }
+    .o_runtime_left { order: 0; }
     .o_runtime_add { justify-self: start; }
     .o_runtime_number { font-size: 30px; }
     .o_runtime_stats dd { font-size: 14px; }
