@@ -12,7 +12,13 @@ def run_bootstrap(env):
     """
     api_key = os.environ.get("RESEND_API_KEY", "").strip()
     sender = os.environ.get("RESEND_FROM_EMAIL", "").strip()
+    servers = env["ir.mail_server"].sudo().with_context(active_test=False)
+    server = servers.search([("smtp_host", "=", "smtp.resend.com")], limit=1)
     if not api_key or not sender:
+        # The key taken off the deployment: what an earlier start set up goes too, back to the default.
+        if server.active:
+            server.active = False
+            _logger.info("resend_mail_server: no key, Resend archived")
         return
 
     vals = {
@@ -26,8 +32,6 @@ def run_bootstrap(env):
         "from_filter": sender,
         "active": True,
     }
-    servers = env["ir.mail_server"].sudo().with_context(active_test=False)
-    server = servers.search([("smtp_host", "=", "smtp.resend.com")], limit=1)
     if server:
         server.write(vals)
     else:
